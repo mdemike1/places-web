@@ -3,6 +3,44 @@
 // failure here is logged and swallowed rather than surfaced to the client.
 
 const { EMAIL_RE, renderEmailHtml, sendViaResend } = require('./_lib/email');
+const { SUPABASE_URL, SUPABASE_ANON_KEY } = require('./_lib/supabase');
+
+// IP del visitante según Vercel (x-real-ip / x-forwarded-for los pone Vercel,
+// no se pueden falsear desde el navegador).
+function clientIp(req) {
+  const real = req.headers['x-real-ip'];
+  if (typeof real === 'string' && real) return real.trim();
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd) return fwd.split(',')[0].trim();
+  return '';
+}
+
+// Pregunta a Supabase si se puede mandar la bienvenida (claim_waitlist_welcome):
+// solo si ese email se acaba de apuntar a la waitlist, una vez por email y con
+// un máximo de 5 envíos cada 10 minutos por IP. Sin esto, cualquiera podía usar
+// este endpoint para mandar correos de yumlist a cualquier dirección.
+// Si la comprobación falla, no se envía (mejor perder una bienvenida que abrir la puerta).
+async function claimWelcome(email, audience, ip) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/claim_waitlist_welcome`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({ p_email: email, p_audience: audience, p_ip: ip }),
+    });
+    if (!res.ok) {
+      console.error('waitlist-welcome: claim failed', res.status);
+      return false;
+    }
+    return (await res.json()) === true;
+  } catch (err) {
+    console.error('waitlist-welcome: claim error', err);
+    return false;
+  }
+}
 
 function userEmail() {
   const subject = 'Ya estás dentro 🍴 bienvenido a yumlist';
@@ -78,6 +116,10 @@ module.exports = async function handler(req, res) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.error('waitlist-welcome: RESEND_API_KEY is not configured');
+    return res.status(200).json({ ok: true, sent: false });
+  }
+
+  if (!(await claimWelcome(email, audience, clientIp(req)))) {
     return res.status(200).json({ ok: true, sent: false });
   }
 
