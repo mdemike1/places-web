@@ -161,8 +161,20 @@
   // guarda en business_accounts.claimed_place_id; al verificar la cuenta, la base de
   // datos vincula esa ficha al restaurante (trigger places_vincular_negocio).
   // Si el insert falla (p. ej. con la confirmación de email activada) y el usuario
-  // termina el registro más tarde, el sitio reclamado se recupera de aquí.
+  // termina el registro más tarde (vuelve con ?motivo=sin-cuenta), el sitio reclamado
+  // se recupera de aquí. Solo en ese caso y durante 7 días: si no, quien abrió
+  // "Reclamar" para un local y semanas después registra otro vería el formulario
+  // relleno con los datos del primero.
   const PLACE_KEY = 'yumlist_claimed_place';
+  const PLACE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  function storedPlaceId() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PLACE_KEY) || 'null');
+      if (saved && typeof saved.id === 'string' && Date.now() - saved.at < PLACE_TTL_MS) return saved.id;
+      localStorage.removeItem(PLACE_KEY);
+    } catch (_) {}
+    return '';
+  }
   let claimedPlaceId = null;
   let placePrefill = null;          // dirección y ciudad que vinieron de la ficha
   const placeReady = (async () => {
@@ -172,7 +184,7 @@
       document.getElementById('nombre').value = nameParam;
     }
     let placeParam = qs.get('place') || '';
-    try { if (!placeParam) placeParam = localStorage.getItem(PLACE_KEY) || ''; } catch (_) {}
+    if (!placeParam && qs.get('motivo') === 'sin-cuenta') placeParam = storedPlaceId();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(placeParam)) return;
     const { data: place } = await sb.from('places')
       .select('id, name, address, city, lat, lng, business_account_id')
@@ -180,12 +192,13 @@
       .maybeSingle();
     if (!place) return;
     if (place.business_account_id) {
-      document.getElementById('alert-container').innerHTML =
-        '<div class="alert alert-warning">Este perfil ya lo ha reclamado otro restaurante. Si es el tuyo, escríbenos a <a href="mailto:hola@yumlist.app" class="auth-link">hola@yumlist.app</a> y lo revisamos.</div>';
+      // insertAdjacentHTML y no innerHTML: que no borre el aviso de "sin cuenta" si lo hay
+      document.getElementById('alert-container').insertAdjacentHTML('beforeend',
+        '<div class="alert alert-warning">Este perfil ya lo ha reclamado otro restaurante. Si es el tuyo, escríbenos a <a href="mailto:hola@yumlist.app" class="auth-link">hola@yumlist.app</a> y lo revisamos.</div>');
       return;
     }
     claimedPlaceId = place.id;
-    try { localStorage.setItem(PLACE_KEY, place.id); } catch (_) {}
+    try { localStorage.setItem(PLACE_KEY, JSON.stringify({ id: place.id, at: Date.now() })); } catch (_) {}
     const set = (id, v) => { const el = document.getElementById(id); if (v && !el.value) el.value = v; };
     set('nombre', place.name);
     set('ciudad', place.city);
