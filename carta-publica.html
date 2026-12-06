@@ -148,6 +148,7 @@ body { background: var(--ink); color: var(--cream); font-family: var(--sans); mi
 
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="/alergenos-shared.js"></script>
+<script src="/posts-fotos-shared.js"></script>
 <script>
 const SUPABASE_URL = 'https://klkksarpfcohfqirxwoe.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtsa2tzYXJwZmNvaGZxaXJ4d29lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNDMwMTUsImV4cCI6MjA4OTYxOTAxNX0.ep8NgjugAIAW07qRdlM4A2ScHEHteDBaRQMOmGKPTtE';
@@ -631,8 +632,9 @@ async function loadNearbyPosts() {
   el.innerHTML = `
     <div class="nearby-label">Fotos de gente que ha estado aquí</div>
     <div class="nearby-grid">
-      ${nearby.slice(0, 6).map(p => `<img src="${esc(p.photo_url)}" alt="" loading="lazy">`).join('')}
+      ${nearby.slice(0, 6).map(p => `<img data-foto-post="${esc(p.photo_url)}" alt="" loading="lazy">`).join('')}
     </div>`;
+  firmarFotosPosts(el);
 }
 
 init();
