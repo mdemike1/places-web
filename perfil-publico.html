@@ -146,6 +146,7 @@ body { background: var(--ink); color: var(--cream); font-family: var(--sans); mi
      rechazado por el navegador). Mismo fallo de fondo que ya tuvo la foto de
      portada de carta-publica.html en /r/{id}. -->
 <script src="/public-shared.js"></script>
+<script src="/posts-fotos-shared.js"></script>
 <script>
 const businessId = getBusinessIdFromUrl(['n']);
 
@@ -335,11 +336,12 @@ async function loadSocialProof() {
   const photosHtml = withPhoto.length >= MIN_PHOTOS_TO_SHOW
     ? `<div class="nearby-posts">
          <div class="nearby-label">Fotos de gente que ha estado aquí</div>
-         <div class="nearby-grid">${withPhoto.slice(0, 6).map(p => `<img src="${esc(p.photo_url)}" alt="" loading="lazy">`).join('')}</div>
+         <div class="nearby-grid">${withPhoto.slice(0, 6).map(p => `<img data-foto-post="${esc(p.photo_url)}" alt="" loading="lazy">`).join('')}</div>
        </div>`
     : '';
 
   el.innerHTML = ratingHtml + photosHtml;
+  firmarFotosPosts(el);
 }
 
 function renderYumlistFooter() {

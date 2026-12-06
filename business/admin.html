@@ -136,6 +136,7 @@
 
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="business-auth.js"></script>
+<script src="/posts-fotos-shared.js"></script>
 <script>
 let currentTab = 'verifications';
 const PAGE_SIZE = 10;
@@ -547,7 +548,7 @@ function renderAppUsersTable() {
           ${slice.map(u => `
             <tr>
               <td>${u.avatar_url
-                ? `<img src="${escHtml(u.avatar_url)}" class="avatar-sm" alt="">`
+                ? `<img data-foto-post="${escHtml(u.avatar_url)}" class="avatar-sm" alt="">`
                 : `<div class="avatar-sm avatar-placeholder">${escHtml((u.name || u.username || '?').charAt(0).toUpperCase())}</div>`}
               </td>
               <td class="cell-username">@${escHtml(u.username ?? '—')}</td>
@@ -565,6 +566,7 @@ function renderAppUsersTable() {
     </div>` : ''}
     `}
   `;
+  firmarFotosPosts(el);
 }
 
 function renderBizAccountsTable() {

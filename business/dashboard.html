@@ -21,6 +21,7 @@
 
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="business-auth.js"></script>
+<script src="/posts-fotos-shared.js"></script>
 <script src="tour-shared.js"></script>
 <script>
 async function init() {
@@ -82,7 +83,7 @@ async function init() {
         const user    = p.profiles ?? {};
         const photos  = Array.isArray(p.photos) ? p.photos : (p.photo_url ? [p.photo_url] : []);
         const photoHtml = photos[0]
-          ? `<img src="${esc(photos[0])}" class="review-photo" alt="" loading="lazy">`
+          ? `<img data-foto-post="${esc(photos[0])}" class="review-photo" alt="" loading="lazy">`
           : '';
         const tags = (p.dish_tags ?? p.tags ?? []).slice(0, 4)
           .map(t => `<span class="tag">${esc(t)}</span>`).join('');
@@ -94,7 +95,7 @@ async function init() {
           <div class="review-header">
             <div class="review-user">
               <div class="review-avatar">
-                ${user.avatar_url ? `<img src="${esc(user.avatar_url)}" alt="">` : ''}
+                ${user.avatar_url ? `<img data-foto-post="${esc(user.avatar_url)}" alt="">` : ''}
               </div>
               <div>
                 <div class="review-username">${esc(user.username ?? user.display_name ?? 'Usuario')}</div>
@@ -156,6 +157,7 @@ async function init() {
       <a href="/business/reviews" class="btn-ghost">Ver todas las menciones →</a>
     </div>` : ''}
   `;
+  firmarFotosPosts(content);
 
   initTourForPage(account);
 }

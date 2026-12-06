@@ -464,6 +464,7 @@ body { background: var(--ink); color: var(--cream); font-family: var(--sans); mi
 </div>
 
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script src="/posts-fotos-shared.js"></script>
 <script src="/assets/vendor/chart-4.6.2.umd.min.js" integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0" crossorigin="anonymous"></script>
 <script src="/assets/vendor/leaflet-1.9.4/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script>
@@ -1610,7 +1611,7 @@ function openCandidatePosts(i) {
   document.getElementById('candidate-modal-posts').innerHTML = sorted.map(p => {
     const photo = p.photo_url || p.selfie_url;
     const photoHtml = photo
-      ? `<img src="${esc(photo)}" class="post-photo" alt="" loading="lazy">`
+      ? `<img data-foto-post="${esc(photo)}" class="post-photo" alt="" loading="lazy">`
       : `<div class="post-photo-placeholder">Sin foto</div>`;
     const date = new Date(p.created_at).toLocaleDateString('es-ES', { day:'numeric', month:'short', year:'numeric' });
     const ratingsHtml = (p.rating_food!=null || p.rating_service!=null || p.rating_price!=null)
@@ -1629,6 +1630,7 @@ function openCandidatePosts(i) {
       </div>
     </div>`;
   }).join('');
+  firmarFotosPosts(document.getElementById('candidate-modal-posts'));
 
   document.getElementById('candidate-modal').classList.add('open');
 }
