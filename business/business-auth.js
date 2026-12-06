@@ -308,7 +308,9 @@ const ERRORES_SUPABASE = [
   ['auth session missing',             'Tu sesión ha caducado. Vuelve a entrar.'],
 
   // PostgREST / Postgres
-  ['row-level security',               'No tienes permiso para guardar estos datos. Si crees que es un error, escríbenos a hola@yumlist.app.'],
+  // Trigger protect_business_fields: identidad de un restaurante verificado (ver identidad-negocio.js)
+  ['verified_identity_locked',         'Tu restaurante está verificado: para cambiar el nombre o la dirección, escríbenos a hola@yumlist.app.'],
+  ['row-level security',              'No tienes permiso para guardar estos datos. Si crees que es un error, escríbenos a hola@yumlist.app.'],
   ['duplicate key value',              'Ya existe un registro con esos datos.'],
   ['violates check constraint',        'Alguno de los datos no es válido. Revisa el formulario y vuelve a intentarlo.'],
   ['violates foreign key',             'No hemos podido guardar: falta un dato relacionado. Recarga la página y vuelve a intentarlo.'],

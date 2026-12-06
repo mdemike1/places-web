@@ -282,6 +282,7 @@
 
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="business-auth.js"></script>
+<script src="identidad-negocio.js"></script>
 <script src="geocode-shared.js"></script>
 <script src="onboarding-shared.js"></script>
 <script src="tour-shared.js"></script>
@@ -382,20 +383,22 @@ function renderPage(account) {
       <div class="section-sep">Sobre el restaurante</div>
       <div class="form-group">
         <label class="form-label" for="restaurant_name">Nombre del restaurante</label>
-        <input class="form-input" type="text" id="restaurant_name" placeholder="Nombre público del restaurante" value="${esc(account.restaurant_name ?? '')}">
-        <div class="form-hint">El nombre con el que te conoce la gente, tal como aparece en tu puerta.</div>
+        <input class="form-input" type="text" id="restaurant_name" placeholder="Nombre público del restaurante" value="${esc(account.restaurant_name ?? '')}"${identidadBloqueada(account) ? ' readonly aria-readonly="true"' : ''}>
+        <div class="form-hint">${identidadBloqueada(account)
+          ? 'Tu restaurante está verificado: para cambiar el nombre o la dirección, escríbenos a <a href="mailto:hola@yumlist.app" class="auth-link">hola@yumlist.app</a>.'
+          : 'El nombre con el que te conoce la gente, tal como aparece en tu puerta.'}</div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="direccion">Dirección</label>
-        <input class="form-input" type="text" id="direccion" placeholder="Carrer de la Diputació 123, 08011" value="${esc(account.address ?? '')}" autocomplete="street-address">
+        <input class="form-input" type="text" id="direccion" placeholder="Carrer de la Diputació 123, 08011" value="${esc(account.address ?? '')}" autocomplete="street-address"${identidadBloqueada(account) ? ' readonly aria-readonly="true"' : ''}>
         <div class="form-hint">La dirección completa. La usamos para situarte en el mapa y para relacionar las publicaciones de tus clientes con tu restaurante.</div>
         <div class="geocode-status" id="geocode-status"></div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="ciudad">Ciudad</label>
-        <input class="form-input" type="text" id="ciudad" placeholder="Barcelona" value="${esc(account.city ?? '')}" autocomplete="address-level2">
+        <input class="form-input" type="text" id="ciudad" placeholder="Barcelona" value="${esc(account.city ?? '')}" autocomplete="address-level2"${identidadBloqueada(account) ? ' readonly aria-readonly="true"' : ''}>
         <div class="form-hint">Nos sirve para agrupar restaurantes por zona.</div>
       </div>
 
@@ -464,10 +467,13 @@ function renderPage(account) {
 
   // Re-geocodifica al perder el foco en dirección/ciudad — mismo patrón que
   // registro.html, misma función compartida (geocode-shared.js).
-  document.getElementById('direccion').addEventListener('blur', runGeocode);
-  document.getElementById('ciudad').addEventListener('blur', () => {
-    if (document.getElementById('direccion').value.trim()) runGeocode();
-  });
+  // Verificado: la dirección no se puede cambiar desde aquí, no hay nada que geocodificar.
+  if (!identidadBloqueada(account)) {
+    document.getElementById('direccion').addEventListener('blur', runGeocode);
+    document.getElementById('ciudad').addEventListener('blur', () => {
+      if (document.getElementById('direccion').value.trim()) runGeocode();
+    });
+  }
 
   // Char counter
   const desc = document.getElementById('descripcion');
@@ -824,7 +830,7 @@ async function saveProfile() {
   removePhotos = [];
 
   // 2. Update business_accounts
-  const updates = {
+  const cambios = {
     restaurant_name: document.getElementById('restaurant_name').value.trim() || null,
     photos:          photoPaths.filter(p => !removePhotos.includes(p)),
     address:         document.getElementById('direccion').value.trim() || null,
@@ -840,10 +846,14 @@ async function saveProfile() {
   // Solo se tocan lat/lng/address_components si hubo un geocoding con éxito
   // esta sesión — si el dueño no cambió la dirección, no se sobrescriben.
   if (geocodedLat != null && geocodedLng != null) {
-    updates.lat = geocodedLat;
-    updates.lng = geocodedLng;
-    updates.address_components = geocodedAddressComponents;
+    cambios.lat = geocodedLat;
+    cambios.lng = geocodedLng;
+    cambios.address_components = geocodedAddressComponents;
   }
+
+  // Restaurante verificado: nombre, dirección, ciudad y coordenadas no se envían (la base
+  // de datos los rechazaría con 'verified_identity_locked' y no se guardaría nada más).
+  const updates = sinCamposDeIdentidad(cambios, bizAccount);
 
   const { error: updateError } = await sb
     .from('business_accounts')
