@@ -117,7 +117,7 @@ async function init() {
     ${pendingBanner}
     <div class="page-header" data-tour="dashboard-intro">
       <div class="page-label">Panel principal</div>
-      <h1 class="page-title">${account?.restaurant_name ?? 'Tu restaurante'}</h1>
+      <h1 class="page-title">${esc(account?.restaurant_name ?? 'Tu restaurante')}</h1>
     </div>
 
     <div class="stats-grid" data-tour="dashboard-stats">
