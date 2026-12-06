@@ -1553,7 +1553,10 @@ async function loadB2B() {
       {label:'Última mención',render:r=>r.lastMention ? new Date(r.lastMention).toLocaleDateString('es-ES') : '—'},
       {label:'Nota',right:true,render:r=>r.avgRating!=null ? fmtDec(r.avgRating,1) : '—'},
       {label:'',render:(r,i)=>`<button class="outreach-btn" onclick="openCandidatePosts(${i})">Ver posts →</button>`},
-      {label:'',render:r=>`<button class="outreach-btn" onclick="markContacted(${JSON.stringify(r.name)})">Contactar</button>`},
+      // Por índice, como "Ver posts": el nombre lo escriben los usuarios en sus posts y
+      // meterlo en el atributo (antes con JSON.stringify, cuyas comillas cierran el
+      // onclick="...") permitía inyectar atributos como onfocus/autofocus → XSS en el panel.
+      {label:'',render:(r,i)=>`<button class="outreach-btn" onclick="markContactedAt(${i})">Contactar</button>`},
     ], candidates);
   }
 
@@ -1572,6 +1575,11 @@ function focusMapAt(lat, lng) {
   const mapaSection = document.getElementById('mapa');
   if (mapaSection) mapaSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (leafletMap) setTimeout(() => leafletMap.setView([lat, lng], 16), 300);
+}
+
+function markContactedAt(i) {
+  const c = lastCandidates[i];
+  if (c) markContacted(c.name);
 }
 
 async function markContacted(name) {
