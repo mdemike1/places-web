@@ -22,8 +22,8 @@
 <!-- Modal -->
 <div class="modal-backdrop hidden" id="modal-backdrop" onclick="closeModal(event)">
   <div class="modal">
-    <div class="modal-title">Próximamente</div>
-    <div class="modal-body">Los pagos estarán disponibles en breve. Te avisaremos por email cuando lancemos los planes de pago.</div>
+    <div class="modal-title">Todavía no está disponible</div>
+    <div class="modal-body">Los planes de pago aún no se pueden contratar. Te avisaremos por email en cuanto lo estén; mientras tanto, sigues con todo lo del plan gratis.</div>
     <button class="btn-ghost" onclick="closeModal()" style="width:100%;justify-content:center">Entendido</button>
   </div>
 </div>
@@ -41,6 +41,12 @@ async function init() {
 
   const plan = account?.plan ?? 'free';
 
+  // Solo lo que funciona hoy en el panel y en la carta pública. Lo que vendrá va
+  // aparte, en "Próximamente", y nunca dentro de lo que incluye un plan.
+  //   Gratis: todo lo que no está bloqueado por plan en el código.
+  //   Pro: lo que analytics.html y reviews.html (y la RLS de
+  //        business_review_responses) solo abren con plan pro o premium.
+  //   Premium: lo que analytics.html solo abre con premium.
   const plans = [
     {
       id: 'free',
@@ -48,10 +54,12 @@ async function init() {
       price: '0€',
       priceNote: 'para siempre',
       features: [
-        { text: 'Perfil básico del restaurante' },
-        { text: 'Aparecer en el mapa de Yumlist' },
-        { text: 'Nota media agregada' },
-        { text: 'Email mensual resumen' },
+        { text: 'Perfil público con fotos, horario, dirección y enlaces' },
+        { text: 'Carta digital con precios y alérgenos' },
+        { text: 'Código QR para las mesas' },
+        { text: 'Las menciones de tus clientes, con su foto y su nota' },
+        { text: 'Nota media y menciones por mes' },
+        { text: 'Visitas a tu carta este mes' },
       ],
       cta: null,
     },
@@ -59,41 +67,43 @@ async function init() {
       id: 'pro',
       name: planLabel('pro'),
       price: 'Próximamente',
-      priceNote: 'Te avisaremos antes de activarlo',
+      priceNote: 'Todavía no se puede contratar',
       soon: true,
-      badge: 'Recomendado',
       features: [
         { text: `Todo lo del plan ${planLabel('free')}, más:`, highlight: true },
-        { text: 'Insignia de perfil verificado' },
-        { text: 'Ver todos los posts sobre ti' },
-        { text: 'Responder a las menciones públicamente' },
-        { text: 'Panel de métricas' },
-        { text: 'Alertas en tiempo real' },
+        { text: 'Responder públicamente a las menciones' },
+        { text: 'Nota desglosada: comida, servicio y precio' },
+        { text: 'Platos más mencionados por tus clientes' },
+        { text: 'Desglose de tu carta: qué platos miran, cuánto tiempo leen y qué carta abren' },
       ],
-      cta: `Actualizar a ${planLabel('pro')}`,
+      cta: 'Me interesa',
     },
     {
       id: 'premium',
       name: planLabel('premium'),
       price: 'Próximamente',
-      priceNote: 'Te avisaremos antes de activarlo',
+      priceNote: 'Todavía no se puede contratar',
       soon: true,
       features: [
         { text: `Todo lo del plan ${planLabel('pro')}, más:`, highlight: true },
-        { text: 'Métricas avanzadas y tendencias' },
-        { text: 'Identificación de embajadores' },
-        { text: 'Ofertas exclusivas para usuarios Yumlist' },
-        { text: 'Destacado en Discover' },
-        { text: 'Publicar eventos en tu perfil' },
+        { text: 'Clientes que repiten: quién publica sobre ti más de una vez' },
+        { text: 'Tu nota comparada con la de tu zona' },
       ],
-      cta: `Actualizar a ${planLabel('premium')}`,
+      cta: 'Me interesa',
     },
+  ];
+
+  // Ideas en las que trabajamos: no se prometen dentro de ningún plan.
+  const proximamente = [
+    'Avisos por email cuando alguien publique sobre ti',
+    'Ofertas para los usuarios de yumlist',
+    'Eventos en tu perfil',
   ];
 
   const plansHtml = plans.map(p => {
     const isCurrent = p.id === plan;
     return `<div class="plan-card${isCurrent ? ' current' : ''}">
-      ${isCurrent ? `<div class="plan-badge">Tu plan actual</div>` : (p.badge ? `<div class="plan-badge" style="background:rgba(245,240,232,.12);color:var(--cream)">${p.badge}</div>` : '')}
+      ${isCurrent ? `<div class="plan-badge">Tu plan actual</div>` : ''}
       <div class="plan-name">${p.name}</div>
       <div class="plan-price"${p.soon ? ' style="font-style:italic;font-size:clamp(30px,2.8vw,40px)"' : ''}>${p.price}</div>
       <div class="plan-price-note">${p.priceNote}</div>
@@ -102,7 +112,7 @@ async function init() {
         ${p.features.map(f => `<li class="plan-feature${f.highlight ? ' highlight' : ''}">${f.text}</li>`).join('')}
       </ul>
       ${p.cta && !isCurrent
-        ? `<button class="btn-ghost" style="width:100%;justify-content:center;margin-top:4px" onclick="showModal()">${p.cta} →</button>`
+        ? `<button class="btn-ghost" style="width:100%;justify-content:center;margin-top:4px" onclick="showModal()">${p.cta}</button>`
         : (isCurrent ? `<div style="font-size:12px;color:rgba(245,240,232,.3);text-align:center;padding-top:4px">Plan activo</div>` : '')
       }
     </div>`;
@@ -113,10 +123,16 @@ async function init() {
       <div class="page-label">Planes</div>
       <h1 class="page-title">Elige tu plan</h1>
     </div>
-    <p style="font-size:14px;color:var(--muted);margin-bottom:40px;max-width:500px;line-height:1.7">
-      Empieza gratis y actualiza cuando quieras. Los pagos se activarán próximamente — te avisaremos cuando estén listos.
+    <p style="font-size:14px;color:var(--muted);margin-bottom:40px;max-width:560px;line-height:1.7">
+      Todo lo que incluye el plan ${planLabel('free')} ya funciona. Los planes de pago todavía no se pueden contratar:
+      te avisaremos por email cuando estén disponibles.
     </p>
     <div class="plans-grid">${plansHtml}</div>
+    <div class="plans-soon">
+      <div class="plans-soon-title">Próximamente</div>
+      <p class="plans-soon-sub">En lo que estamos trabajando. Aún no sabemos en qué plan irá cada cosa.</p>
+      <ul>${proximamente.map(t => `<li>${t}</li>`).join('')}</ul>
+    </div>
   `;
 
   initTourForPage(account);
