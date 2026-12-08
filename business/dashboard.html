@@ -34,13 +34,8 @@ async function init() {
 
   const content = document.getElementById('content');
 
-  // Pending banner
-  const pendingBanner = account?.status !== 'verified'
-    ? `<div class="alert alert-warning" style="margin-bottom:32px">
-        <strong>Tu cuenta está pendiente de verificación.</strong> Puedes explorar el panel, pero algunas funciones estarán disponibles cuando te verifiquemos. Normalmente tardamos 24–48h.
-        <a href="/business/verificacion" class="auth-link" style="margin-left:8px">Subir documento →</a>
-       </div>`
-    : '';
+  // Aviso de verificación según el estado real (pendiente con o sin documento, rechazado).
+  const pendingBanner = await bannerVerificacion(account);
 
   // Sin descripción ni fotos se puede terminar el onboarding (no son obligatorias):
   // aquí se recuerda lo que falte.
@@ -74,13 +69,8 @@ async function init() {
     return avg(all);
   })();
 
-  // Saved ("Quiero ir") — count unique users who saved any of these posts
-  let quieroIr = '—';
-  if (posts.length > 0) {
-    const postIds = posts.map(p => p.id);
-    const { data: saves } = await sb.from('saved_posts').select('user_id').in('post_id', postIds);
-    if (saves) quieroIr = new Set(saves.map(s => s.user_id)).size;
-  }
+  // "Quiero ir": null hasta que exista contar_quiero_ir → la tarjeta no se pinta.
+  const quieroIr = await contarQuieroIr(account.id);
 
   // Recent 3 posts
   const recentPosts = posts.slice(0, 3);
@@ -133,7 +123,7 @@ async function init() {
       <h1 class="page-title">${esc(account?.restaurant_name ?? 'Tu restaurante')}</h1>
     </div>
 
-    <div class="stats-grid" data-tour="dashboard-stats">
+    <div class="stats-grid stats-grid-auto" data-tour="dashboard-stats">
       <div class="stat-card">
         <div class="stat-label">Menciones este mes</div>
         <div class="stat-value">${postsThisMonth.length}</div>
@@ -148,16 +138,11 @@ async function init() {
           ${avgPrice   !== '—' ? ` · Precio ${avgPrice}` : ''}
         </div>
       </div>
-      <div class="stat-card">
+      ${quieroIr != null ? `<div class="stat-card">
         <div class="stat-label">Quiero ir</div>
         <div class="stat-value">${quieroIr}</div>
-        <div class="stat-sub">usuarios que te tienen guardado</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Posts este mes</div>
-        <div class="stat-value">${postsThisMonth.length}</div>
-        <div class="stat-sub">de ${posts.length} menciones totales</div>
-      </div>
+        <div class="stat-sub">veces que han guardado una publicación sobre ti</div>
+      </div>` : ''}
     </div>
 
     <div class="section-divider"></div>
