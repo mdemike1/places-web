@@ -7,29 +7,78 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* ─── Sistema visual: variables ─────────────────────────────────────────────
+   Una sola fuente para color, texto, espacio y forma. Reglas:
+   - Ningún color, tamaño de letra ni espacio "a mano" en las páginas: siempre una
+     variable de aquí (las páginas antiguas se irán pasando en ramas siguientes).
+   - Texto: --text para lo principal, --text-2 para lo secundario y --text-3 como
+     mínimo para pistas y etiquetas (5:1 sobre --bg; nunca más tenue).
+   - Toques de al menos --tap (44 px) y campos a --fs-md (16 px, sin zoom en iPhone).
+   - Los componentes nuevos llevan el prefijo ui- (ui-card, ui-btn, ui-chip…), así
+     se distinguen de las clases antiguas mientras conviven.
+   Contrastes medidos sobre --bg (#0E0D0C). */
 :root {
-  --ink:        #0E0D0C;
+  /* Superficies */
+  --bg:            #0E0D0C;
+  --surface-1:     #171513;     /* tarjetas */
+  --surface-2:     #201D1A;     /* tarjeta sobre tarjeta, menús, campos */
+  --border:        #2E2A26;
+  --border-strong: #3D3833;
+
+  /* Texto */
+  --text:          #F5F0E8;     /* 17:1 */
+  --text-2:        #B8AFA3;     /* 8,6:1 */
+  --text-3:        #8C847A;     /* 5:1 — el mínimo para cualquier texto */
+
+  /* Marca y estados */
+  --accent:        #C4622D;
+  --accent-hover:  #D9754A;
+  --accent-deep:   #A34E1F;
+  --accent-soft:   rgba(196,98,45,.14);
+  --accent-line:   rgba(196,98,45,.45);
+  --ok:            #6ED796;  --ok-soft:     rgba(80,180,120,.14);
+  --warn:          #E0B15A;  --warn-soft:   rgba(220,180,80,.12);
+  --danger:        #E9846F;  --danger-soft: rgba(196,98,45,.14);
+
+  /* Tipografía */
+  --serif:  'Cormorant Garamond', serif;
+  --sans:   'DM Sans', sans-serif;
+  --fs-xs:  12px;
+  --fs-sm:  14px;
+  --fs-md:  16px;
+  --fs-lg:  20px;
+  --fs-xl:  28px;
+  --fs-2xl: 36px;
+
+  /* Espacio (múltiplos de 4) */
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
+  --s5: 24px; --s6: 32px; --s7: 48px;
+
+  /* Forma */
+  --r-sm:   10px;
+  --r-md:   14px;
+  --r-lg:   18px;
+  --r-pill: 999px;
+  --tap:    44px;
+  --shadow-1: 0 12px 32px -12px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.3);
+
+  /* Nombres antiguos, apuntando a los nuevos (mismos valores: sin cambio visual) */
+  --ink:        var(--bg);
   --ink-2:      #131110;
-  --cream:      #F5F0E8;
-  --clay:       #C4622D;
-  --ember:      #D9754A;          /* clay claro para hovers */
-  --clay-deep:  #A34E1F;
+  --cream:      var(--text);
+  --clay:       var(--accent);
+  --ember:      var(--accent-hover);
+  --clay-deep:  var(--accent-deep);
   --charcoal:   #1A1816;
   --mid:        #2A2926;
   --sand:       #B89F87;
-  --muted:      rgba(245,240,232,0.38);
-  --serif:      'Cormorant Garamond', serif;
-  --sans:       'DM Sans', sans-serif;
+  --muted:      rgba(245,240,232,0.38);   /* 3,3:1 — usar --text-3 en lo nuevo */
   --sidebar-w:  240px;
-
   --line:       rgba(245,240,232,.08);
   --line-soft:  rgba(245,240,232,.05);
   --card-bg:    linear-gradient(160deg, rgba(245,240,232,.045), rgba(245,240,232,.015));
   --clay-ring:  0 0 0 3px rgba(196,98,45,.16);
-  --shadow-warm: 0 12px 32px -12px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.3);
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 18px;
+  --shadow-warm: var(--shadow-1);
 }
 
 html { scroll-behavior: smooth; }
@@ -1044,6 +1093,97 @@ textarea.form-input { resize: vertical; min-height: 90px; }
   .main-content { padding: 26px 16px 100px; }
   .analytics-section { padding: 20px; }
   .review-card { padding: 18px; }
+}
+
+
+/* ═══ Componentes del sistema (ui-*) ═════════════════════════════════════════
+   Pocos y combinables. Los usa el panel de inicio; el resto de páginas los irá
+   adoptando en lugar de sus estilos propios. */
+
+.ui-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--s5);
+}
+.ui-card-accent {
+  background: linear-gradient(135deg, rgba(196,98,45,.22), rgba(196,98,45,.06));
+  border-color: var(--accent-line);
+}
+
+.ui-eyebrow { font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.ui-h1 { font-family: var(--serif); font-weight: 400; font-size: var(--fs-2xl); line-height: 1.1; }
+.ui-h2 { font-family: var(--serif); font-weight: 400; font-size: var(--fs-xl); line-height: 1.15; }
+.ui-h3 { font-size: var(--fs-md); font-weight: 500; color: var(--text); }
+.ui-text   { font-size: var(--fs-md); color: var(--text-2); line-height: 1.55; }
+.ui-small  { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }
+.ui-hint   { font-size: var(--fs-xs); color: var(--text-3); }
+.ui-link   { color: var(--accent-hover); text-decoration: none; font-size: var(--fs-sm); }
+.ui-link:hover { text-decoration: underline; }
+
+.ui-stack > * + * { margin-top: var(--s5); }
+.ui-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.ui-row-between { justify-content: space-between; }
+
+/* Botones: una forma, tres intenciones. Alto mínimo táctil. */
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: var(--tap); padding: 0 var(--s5);
+  border-radius: var(--r-pill); border: 1px solid var(--border-strong);
+  background: var(--surface-2); color: var(--text);
+  font: 500 var(--fs-sm) var(--sans); text-decoration: none; cursor: pointer;
+  transition: background .18s, border-color .18s, transform .18s;
+}
+.ui-btn:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+.ui-btn-primary { background: var(--accent); border-color: var(--accent); color: #FFF6EE; }
+.ui-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.ui-btn-block { width: 100%; }
+
+.ui-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: var(--r-pill);
+  font-size: var(--fs-xs); background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2);
+}
+.ui-chip-ok     { background: var(--ok-soft);     color: var(--ok);     border-color: transparent; }
+.ui-chip-warn   { background: var(--warn-soft);   color: var(--warn);   border-color: transparent; }
+.ui-chip-danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+
+/* Números clave */
+.ui-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s4); }
+.ui-kpi-value { font-family: var(--serif); font-size: 40px; line-height: 1; margin: var(--s2) 0 var(--s1); color: var(--text); }
+.ui-kpi-sub   { font-size: var(--fs-sm); color: var(--text-2); }
+.ui-up   { color: var(--ok); }
+.ui-down { color: var(--danger); }
+
+/* Barra de progreso */
+.ui-progress { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; flex: 1; }
+.ui-progress > i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+/* Lista de comprobación */
+.ui-checklist { list-style: none; }
+.ui-checklist li {
+  display: flex; align-items: center; gap: var(--s3); min-height: var(--tap);
+  border-bottom: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text);
+}
+.ui-checklist li:last-child { border-bottom: 0; }
+.ui-checklist a { color: inherit; text-decoration: none; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--tap); }
+.ui-check {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  border: 1.5px solid var(--border-strong); display: grid; place-items: center; font-size: 12px;
+}
+.ui-check-done { background: var(--ok); border-color: var(--ok); color: var(--bg); }
+
+/* Fila de lista con miniatura (menciones, platos…) */
+.ui-list-row { display: grid; grid-template-columns: 64px 1fr; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--border); }
+.ui-list-row:last-child { border-bottom: 0; }
+.ui-thumb { width: 64px; height: 64px; border-radius: var(--r-sm); object-fit: cover; background: linear-gradient(135deg, #5a3b2a, #2a1d16); }
+
+/* Rejilla de dos columnas que pasa a una en móvil */
+.ui-grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--s5); align-items: start; }
+@media (max-width: 900px) {
+  .ui-grid-2 { grid-template-columns: 1fr; }
+  .ui-h1 { font-size: var(--fs-xl); }
+  .ui-kpis { grid-template-columns: 1fr 1fr; }
 }
 
 /* ─── Accesibilidad: movimiento reducido ─────────────── */
