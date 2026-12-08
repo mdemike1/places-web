@@ -61,8 +61,9 @@
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label" for="cif">CIF / NIF</label>
-          <input class="form-input" type="text" id="cif" placeholder="B12345678" required>
+          <label class="form-label" for="cif">CIF, NIF o NIE</label>
+          <input class="form-input" type="text" id="cif" placeholder="B12345678" required autocapitalize="characters" autocomplete="off" aria-describedby="cif-hint">
+          <div class="form-hint" id="cif-hint">El CIF de tu empresa o, si eres autónomo, tu NIF (el DNI con la letra).</div>
         </div>
         <div class="form-group">
           <label class="form-label" for="telefono">Teléfono de contacto</label>
@@ -99,6 +100,7 @@
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="business-auth.js"></script>
 <script src="geocode-shared.js"></script>
+<script src="documento-fiscal.js"></script>
 <script>
   // Redirect if already logged in AND already has a business account —
   // otherwise stay here, this is exactly where a session-without-account
@@ -261,12 +263,6 @@
   document.getElementById('ciudad').addEventListener('blur', () => {
     if (document.getElementById('direccion').value.trim()) runGeocode();
   });
-
-  // Validación del CIF (la misma regla que había; se amplía a NIF/NIE en otra rama).
-  function errorDocumentoFiscal(valor) {
-    return /^[ABCDEFGHJKLMNPQRSUVW]\d{7}[0-9A-J]$/i.test(String(valor).trim()) ? null : 'El CIF no tiene un formato válido. Ejemplo: B12345678';
-  }
-  function normalizarDocumentoFiscal(valor) { return String(valor).trim(); }
 
   // ── Guardar el restaurante ──────────────────────────────────────────────
   // fetch() directo y no sb.from().insert() para fijar el Authorization con el
