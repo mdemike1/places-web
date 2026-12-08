@@ -15,9 +15,9 @@
 
 const TOUR_STOPS = [
   { key: 'dashboard-intro', page: '/business/dashboard', title: 'Panel',
-    text: 'Aquí ves de un vistazo cómo va tu restaurante en yumlist: menciones recientes y lo último que ha pasado. Es tu punto de partida cada vez que entres.' },
+    text: 'Tu punto de partida: aquí verás siempre lo siguiente que conviene hacer y cómo va tu restaurante en yumlist.' },
   { key: 'dashboard-stats', page: '/business/dashboard', title: 'Tus números',
-    text: 'Estos datos resumen tu mes: cuántas veces te han mencionado y tu nota media en las publicaciones de tus clientes.' },
+    text: 'Tus números: cuántas veces te han mencionado esta semana y tu nota media en las publicaciones de tus clientes.' },
   { key: 'dashboard-menciones', page: '/business/dashboard', title: 'Menciones recientes',
     text: 'Aquí aparecerán las opiniones de tus clientes en cuanto lleguen — siempre con foto real, nunca anónimas.' },
 

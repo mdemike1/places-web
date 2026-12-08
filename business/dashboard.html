@@ -20,10 +20,19 @@
 </div>
 
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script src="/assets/vendor/qrcode-generator-2.0.4.js" integrity="sha384-e9EFD6BGC90bkW9aDV5xbbBfzwN7G8YImHao2lfLVKV/hPB0E0go+H3I64h7oHtA" crossorigin="anonymous"></script>
 <script src="business-auth.js"></script>
+<script src="qr-shared.js"></script>
+<script src="panel-inicio.js"></script>
 <script src="/posts-fotos-shared.js"></script>
 <script src="tour-shared.js"></script>
 <script>
+// Panel de inicio (propuesta A de la revisión): una sola tarea "Lo siguiente",
+// los números clave, las últimas menciones y la lista "Tu restaurante, al día".
+// Componentes del sistema visual (ui-*, business.css).
+
+const DIA_MS = 24 * 60 * 60 * 1000;
+
 async function init() {
   const auth = await requireBusinessAccount();
   if (!auth) return;
@@ -32,131 +41,169 @@ async function init() {
   document.getElementById('sidebar-mount').innerHTML = buildSidebar(account, '/business/dashboard');
   mountTourRelaunchButton(account);
 
+  const verificado = account.status === 'verified';
+
+  // Todo lo que no depende entre sí, a la vez.
+  const [banner, docEnviado, platosRes, posts, quieroIr] = await Promise.all([
+    account.status === 'rejected' ? bannerVerificacion(account) : '',   // con el motivo del rechazo
+    verificado ? true : hasSubmittedVerification(account.id),
+    sb.from('business_menu_items').select('*', { count: 'exact', head: true }).eq('business_id', account.id),
+    fetchRestaurantPosts(account),
+    contarQuieroIr(account.id),
+  ]);
+  datosOError(platosRes, 'tu carta');
+
+  const estado = {
+    status: account.status,
+    docEnviado,
+    tieneFotos: Array.isArray(account.photos) && account.photos.length > 0,
+    tieneHorario: !!(account.hours && account.hours.days),
+    numPlatos: platosRes.count ?? 0,
+    qrDescargado: qrDescargado(account.id),
+  };
+  const tarea = siguienteTarea(estado);
+  const lista = listaComprobacion(estado);
+  const hechos = lista.filter(i => i.hecho).length;
+
+  // Números
+  const hace7 = Date.now() - 7 * DIA_MS;
+  const menciones7 = posts.filter(p => new Date(p.created_at).getTime() >= hace7).length;
+  const notas = k => posts.map(p => p[k]).filter(v => v != null).map(Number);
+  const comida = notas('rating_food'), servicio = notas('rating_service'), precio = notas('rating_price');
+  const media = avg([...comida, ...servicio, ...precio]);
+  const desglose = [
+    comida.length ? `Comida ${avg(comida)}` : '',
+    servicio.length ? `Servicio ${avg(servicio)}` : '',
+    precio.length ? `Precio ${avg(precio)}` : '',
+  ].filter(Boolean).join(' · ');
+
+  const ahora = new Date();
+  const fecha = ahora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  const nombre = nombrePila(account.owner_name);
+
   const content = document.getElementById('content');
-
-  // Aviso de verificación según el estado real (pendiente con o sin documento, rechazado).
-  const pendingBanner = await bannerVerificacion(account);
-
-  // Sin descripción ni fotos se puede terminar el onboarding (no son obligatorias):
-  // aquí se recuerda lo que falte.
-  const hasPhotos = Array.isArray(account.photos) && account.photos.length > 0;
-  const hasDescription = !!(account.description && account.description.trim());
-  const faltan = [!hasDescription && 'una descripción', !hasPhotos && 'fotos'].filter(Boolean);
-  const photosBanner = faltan.length === 0 ? '' :
-    `<div class="alert alert-info" style="margin-bottom:24px">
-        <strong>Tu restaurante todavía no tiene ${faltan.join(' ni ')}.</strong> Es lo primero que ve alguien que no te conoce, en tu perfil y en tu carta.
-        <a href="/business/perfil${hasDescription ? '#fotos' : ''}" class="auth-link" style="margin-left:8px">Completar mi perfil →</a>
-     </div>`;
-
-  // Fetch posts
-  const posts   = await fetchRestaurantPosts(account);
-  const now     = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-
-  const postsThisMonth = posts.filter(p => new Date(p.created_at) >= monthStart);
-
-  // Ratings — adjust column names if yours differ (nota_comida, nota_servicio, nota_precio)
-  const foodRatings    = posts.map(p => p.rating_food    ?? p.nota_comida    ?? p.nota).filter(Boolean);
-  const serviceRatings = posts.map(p => p.rating_service ?? p.nota_servicio).filter(Boolean);
-  const priceRatings   = posts.map(p => p.rating_price   ?? p.nota_precio).filter(Boolean);
-
-  const avgFood    = avg(foodRatings);
-  const avgService = avg(serviceRatings);
-  const avgPrice   = avg(priceRatings);
-
-  const overallAvg = (() => {
-    const all = [...foodRatings, ...serviceRatings, ...priceRatings];
-    return avg(all);
-  })();
-
-  // "Quiero ir": null hasta que exista contar_quiero_ir → la tarjeta no se pinta.
-  const quieroIr = await contarQuieroIr(account.id);
-
-  // Recent 3 posts
-  const recentPosts = posts.slice(0, 3);
-
-  const recentHtml = recentPosts.length === 0
-    ? `<div class="empty">
-         <div style="color:#F5F0E8;font-size:15px;margin-bottom:8px;">Todavía no hay menciones</div>
-         <div style="color:#B89F87;max-width:360px;margin:0 auto;line-height:1.6;">En cuanto alguien publique sobre ti en yumlist, aparecerá aquí. No es un fallo — así empieza cualquier restaurante nuevo.</div>
-       </div>`
-    : recentPosts.map(p => {
-        const user    = p.profiles ?? {};
-        const photos  = Array.isArray(p.photos) ? p.photos : (p.photo_url ? [p.photo_url] : []);
-        const photoHtml = photos[0]
-          ? `<img data-foto-post="${esc(photos[0])}" class="review-photo" alt="" loading="lazy">`
-          : '';
-        const tags = (p.dish_tags ?? p.tags ?? []).slice(0, 4)
-          .map(t => `<span class="tag">${esc(t)}</span>`).join('');
-        const food    = p.rating_food    ?? p.nota_comida    ?? p.nota ?? '—';
-        const service = p.rating_service ?? p.nota_servicio ?? '—';
-        const price   = p.rating_price   ?? p.nota_precio   ?? '—';
-
-        return `<div class="review-card">
-          <div class="review-header">
-            <div class="review-user">
-              <div class="review-avatar">
-                ${user.avatar_url ? `<img data-foto-post="${esc(user.avatar_url)}" alt="">` : ''}
-              </div>
-              <div>
-                <div class="review-username">${esc(user.username ?? user.display_name ?? 'Usuario')}</div>
-                <div class="review-date">${formatDate(p.created_at)}</div>
-              </div>
-            </div>
-          </div>
-          ${photoHtml}
-          <div class="review-ratings">
-            <div class="rating-item"><div class="rating-dot"></div>Comida: ${esc(food)}</div>
-            ${service !== '—' ? `<div class="rating-item"><div class="rating-dot"></div>Servicio: ${esc(service)}</div>` : ''}
-            ${price !== '—'   ? `<div class="rating-item"><div class="rating-dot"></div>Precio: ${esc(price)}</div>` : ''}
-          </div>
-          ${p.description ? `<div class="review-description">${esc(p.description)}</div>` : ''}
-          ${tags ? `<div class="review-tags">${tags}</div>` : ''}
-        </div>`;
-      }).join('');
-
   content.innerHTML = `
-    ${pendingBanner}
-    ${photosBanner}
-    <div class="page-header" data-tour="dashboard-intro">
-      <div class="page-label">Panel principal</div>
-      <h1 class="page-title">${esc(account?.restaurant_name ?? 'Tu restaurante')}</h1>
-    </div>
-
-    <div class="stats-grid stats-grid-auto" data-tour="dashboard-stats">
-      <div class="stat-card">
-        <div class="stat-label">Menciones este mes</div>
-        <div class="stat-value">${postsThisMonth.length}</div>
-        <div class="stat-sub">${posts.length} en total</div>
+    <div class="ui-stack">
+      ${banner}
+      <div data-tour="dashboard-intro">
+        <div class="ui-eyebrow">${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</div>
+        <h1 class="ui-h1" style="margin-top:var(--s1)">${esc(saludo(ahora.getHours()))}${nombre ? `, ${esc(nombre)}` : ''}</h1>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Nota media</div>
-        <div class="stat-value">${overallAvg}</div>
-        <div class="stat-sub">
-          ${avgFood    !== '—' ? `Comida ${avgFood}` : ''}
-          ${avgService !== '—' ? ` · Servicio ${avgService}` : ''}
-          ${avgPrice   !== '—' ? ` · Precio ${avgPrice}` : ''}
+
+      <section class="ui-card ui-card-accent" aria-labelledby="siguiente-titulo">
+        <div class="ui-eyebrow" style="color:var(--text)">Lo siguiente</div>
+        <h2 class="ui-h2" id="siguiente-titulo" style="margin:6px 0 4px">${esc(tarea.titulo)}</h2>
+        <p class="ui-text">${esc(tarea.texto)}</p>
+        ${accionHtml(tarea, account)}
+        <div class="ui-row" style="margin-top:var(--s5);flex-wrap:nowrap">
+          <div class="ui-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${lista.length}" aria-valuenow="${hechos}" aria-label="Tu restaurante, al día">
+            <i style="width:${Math.round(100 * hechos / lista.length)}%"></i>
+          </div>
+          <span class="ui-small" style="white-space:nowrap">${hechos} de ${lista.length} listo</span>
         </div>
+      </section>
+
+      <div class="ui-kpis" data-tour="dashboard-stats">
+        <div class="ui-card">
+          <div class="ui-eyebrow">Menciones · 7 días</div>
+          <div class="ui-kpi-value">${menciones7}</div>
+          <div class="ui-kpi-sub">${posts.length} en total</div>
+        </div>
+        <div class="ui-card">
+          <div class="ui-eyebrow">Nota media</div>
+          <div class="ui-kpi-value">${media}</div>
+          <div class="ui-kpi-sub">${desglose || 'Aún sin notas'}</div>
+        </div>
+        ${quieroIr != null ? `<div class="ui-card">
+          <div class="ui-eyebrow">Quiero ir</div>
+          <div class="ui-kpi-value">${quieroIr}</div>
+          <div class="ui-kpi-sub">veces que han guardado una publicación sobre ti</div>
+        </div>` : ''}
       </div>
-      ${quieroIr != null ? `<div class="stat-card">
-        <div class="stat-label">Quiero ir</div>
-        <div class="stat-value">${quieroIr}</div>
-        <div class="stat-sub">veces que han guardado una publicación sobre ti</div>
-      </div>` : ''}
+
+      <div class="ui-grid-2">
+        <section class="ui-card" data-tour="dashboard-menciones" aria-labelledby="menciones-titulo">
+          <div class="ui-row ui-row-between">
+            <h2 class="ui-h3" id="menciones-titulo">Últimas menciones</h2>
+            ${posts.length ? `<a class="ui-link" href="/business/reviews">Ver todas</a>` : ''}
+          </div>
+          ${mencionesHtml(posts.slice(0, 3))}
+        </section>
+
+        <section class="ui-card" aria-labelledby="aldia-titulo">
+          <h2 class="ui-h3" id="aldia-titulo">Tu restaurante, al día</h2>
+          <ul class="ui-checklist" style="margin-top:var(--s2)">
+            ${lista.map(i => `<li><a href="${i.href}">
+              <span class="ui-check${i.hecho ? ' ui-check-done' : ''}" aria-hidden="true">${i.hecho ? '✓' : ''}</span>
+              <span>${esc(i.texto)}</span>
+              <span class="visually-hidden">${i.hecho ? '(hecho)' : '(pendiente)'}</span>
+            </a></li>`).join('')}
+          </ul>
+        </section>
+      </div>
     </div>
-
-    <div class="section-divider"></div>
-
-    <div class="section-title">Últimas menciones</div>
-    <div class="reviews-list" data-tour="dashboard-menciones">${recentHtml}</div>
-
-    ${posts.length > 3 ? `<div style="margin-top:20px;text-align:center">
-      <a href="/business/reviews" class="btn-ghost">Ver todas las menciones →</a>
-    </div>` : ''}
   `;
   firmarFotosPosts(content);
-
   initTourForPage(account);
+}
+
+function accionHtml(tarea, account) {
+  const a = tarea.accion || {};
+  if (a.tipo === 'enlace') {
+    return `<div class="ui-row" style="margin-top:var(--s4)"><a class="ui-btn ui-btn-primary" href="${a.href}">${esc(a.etiqueta)}</a></div>`;
+  }
+  if (a.tipo === 'qr') {
+    return `<div class="ui-row" style="margin-top:var(--s4)">
+      <button type="button" class="ui-btn ui-btn-primary" onclick="descargarQrDesdePanel('${account.id}')">${esc(a.etiqueta)}</button>
+      <a class="ui-btn" href="/r/${encodeURIComponent(account.id)}" target="_blank" rel="noopener">Ver mi carta</a>
+    </div>`;
+  }
+  if (a.tipo === 'copiar') {
+    return `<div class="ui-row" style="margin-top:var(--s4)">
+      <button type="button" class="ui-btn ui-btn-primary" onclick="copyPublicLink('${account.id}')">${esc(a.etiqueta)}</button>
+      <a class="ui-btn" href="/r/${encodeURIComponent(account.id)}" target="_blank" rel="noopener">Ver mi carta</a>
+    </div>`;
+  }
+  return '';
+}
+
+// Tras descargar, se repinta para pasar a la siguiente tarea.
+function descargarQrDesdePanel(businessId) {
+  downloadQR(businessId);
+  setTimeout(() => ejecutarPagina(init), 400);
+}
+
+function mencionesHtml(lista) {
+  if (!lista.length) {
+    return `<p class="ui-small" style="margin-top:var(--s3)">Todavía no hay menciones. En cuanto alguien publique sobre tu restaurante en yumlist, aparecerá aquí: así empieza cualquier restaurante nuevo.</p>`;
+  }
+  return lista.map(p => {
+    const user = p.profiles ?? {};
+    const foto = Array.isArray(p.photos) ? p.photos[0] : p.photo_url;
+    const notas = [
+      p.rating_food != null ? `Comida ${esc(p.rating_food)}` : '',
+      p.rating_service != null ? `Servicio ${esc(p.rating_service)}` : '',
+    ].filter(Boolean).map(t => `<span class="ui-chip">${t}</span>`).join('');
+    return `<div class="ui-list-row">
+      ${foto ? `<img class="ui-thumb" data-foto-post="${esc(foto)}" alt="">` : `<div class="ui-thumb" aria-hidden="true"></div>`}
+      <div style="min-width:0">
+        <div class="ui-row ui-row-between" style="flex-wrap:nowrap">
+          <strong class="ui-small" style="color:var(--text)">${esc(user.username ?? 'Usuario')}</strong>
+          <span class="ui-hint" style="white-space:nowrap">${esc(haceCuanto(p.created_at))}</span>
+        </div>
+        ${p.description ? `<p class="ui-small" style="margin-top:2px">${esc(p.description)}</p>` : ''}
+        ${notas ? `<div class="ui-row" style="gap:6px;margin-top:6px">${notas}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function haceCuanto(iso) {
+  const dias = Math.floor((Date.now() - new Date(iso).getTime()) / DIA_MS);
+  if (dias <= 0) return 'hoy';
+  if (dias === 1) return 'ayer';
+  if (dias < 30) return `hace ${dias} días`;
+  return formatDate(iso);
 }
 
 ejecutarPagina(init);
