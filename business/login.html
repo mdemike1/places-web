@@ -81,6 +81,12 @@
     window.location.replace(account ? '/business/dashboard' : '/business/registro?motivo=sin-cuenta');
   }
 
+  // Llega aquí porque la sesión caducó (ver requireAuth / datosOError).
+  if (new URLSearchParams(location.search).get('motivo') === 'caducada') {
+    document.getElementById('alert-container').innerHTML =
+      '<div class="alert alert-warning">Tu sesión ha caducado. Vuelve a entrar para seguir donde lo dejaste.</div>';
+  }
+
   // Redirect if already logged in.
   sb.auth.getSession().then(({ data: { session } }) => {
     if (session) routeAfterLogin(session.user.id);

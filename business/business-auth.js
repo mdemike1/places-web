@@ -11,10 +11,107 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
+// ── Errores de carga y sesión caducada ────────────────────────────────────────
+// Antes, si una consulta fallaba (sin red, error del servidor, sesión caducada a
+// mitad de uso), cada página ignoraba el `error` y pintaba "0 menciones" o "—"
+// como si fueran datos reales. Ahora:
+//   - sesión caducada (401 / JWT expired) → al login con "Tu sesión ha caducado";
+//   - cualquier otro fallo → tarjeta "No hemos podido cargar…" con "Reintentar".
+// Cada página envuelve su init en ejecutarPagina() y pasa sus consultas por
+// datosOError(); nunca se pinta un cero que no venga de la base de datos.
+
+const AUTH_STORAGE_KEY = 'sb-klkksarpfcohfqirxwoe-auth-token';
+let cerrandoSesion = false;
+
+class ErrorDeCarga extends Error {
+  constructor(que, causa) {
+    super(`No se pudo cargar: ${que}`);
+    this.name = 'ErrorDeCarga';
+    this.causa = causa;
+  }
+}
+
+class SesionCaducada extends Error {
+  constructor() { super('Sesión caducada'); this.name = 'SesionCaducada'; }
+}
+
+function esSesionCaducada(error, status) {
+  if (status === 401) return true;
+  const msg = String(error?.message ?? '').toLowerCase();
+  return error?.code === 'PGRST301' || error?.code === 'PGRST303'
+    || msg.includes('jwt expired') || msg.includes('invalid jwt') || msg.includes('auth session missing');
+}
+
+// Se cierra la sesión local antes de ir al login: si no, el login encontraría la
+// sesión guardada (que ya no vale), mandaría de vuelta al panel y se haría un bucle.
+let yendoAlLogin = false;
+async function irAlLoginCaducada() {
+  if (yendoAlLogin) return;
+  yendoAlLogin = true;
+  cerrandoSesion = true;
+  try { await sb.auth.signOut({ scope: 'local' }); } catch (_) {}
+  window.location.replace('/business/login?motivo=caducada');
+}
+
+/**
+ * Devuelve res.data o lanza: SesionCaducada (y redirige al login) o ErrorDeCarga.
+ * `res` es la respuesta de una consulta de supabase-js ({ data, error, status, count }).
+ */
+function datosOError(res, que) {
+  if (!res || !res.error) return res ? res.data : null;
+  if (esSesionCaducada(res.error, res.status)) {
+    irAlLoginCaducada();
+    throw new SesionCaducada();
+  }
+  console.error(`[panel] ${que}:`, res.error.message ?? res.error);
+  throw new ErrorDeCarga(que, res.error);
+}
+
+function pintarErrorDeCarga(contenedor) {
+  if (!contenedor) return;
+  contenedor.innerHTML = `
+    <div class="load-error" role="alert">
+      <div class="load-error-title">No hemos podido cargar esta página</div>
+      <p class="load-error-body">Puede ser la conexión o un fallo nuestro. Tus datos están bien: vuelve a intentarlo en un momento.</p>
+      <div class="load-error-actions">
+        <button type="button" class="btn-primary" style="width:auto;padding:12px 28px;margin-top:0" onclick="location.reload()">Reintentar</button>
+        <a href="mailto:hola@yumlist.app" class="auth-link">Si sigue pasando, escríbenos</a>
+      </div>
+    </div>`;
+}
+
+/** Ejecuta el init de una página: cualquier error de carga se enseña, nunca se tapa. */
+async function ejecutarPagina(init, contenedorId) {
+  try {
+    await init();
+  } catch (e) {
+    if (e instanceof SesionCaducada) return;            // ya va camino del login
+    console.error('[panel]', e);
+    pintarErrorDeCarga(document.getElementById(contenedorId || 'content'));
+  }
+}
+
 async function requireAuth() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { window.location.replace('/business/login'); return null; }
+  if (!session) {
+    // Había una sesión guardada y ya no vale (caducó y no se pudo renovar): se dice.
+    let habiaSesion = false;
+    try { habiaSesion = !!localStorage.getItem(AUTH_STORAGE_KEY); } catch (_) {}
+    window.location.replace(habiaSesion ? '/business/login?motivo=caducada' : '/business/login');
+    return null;
+  }
   return session;
+}
+
+// Si la sesión se cierra sola con la página abierta (caduca y no se puede renovar),
+// no se deja la página a medias: al login con el motivo. doSignOut() marca
+// cerrandoSesion para que el "Cerrar sesión" voluntario no diga que ha caducado.
+if (typeof sb !== 'undefined' && sb.auth && sb.auth.onAuthStateChange) {
+  sb.auth.onAuthStateChange(event => {
+    if (event !== 'SIGNED_OUT' || cerrandoSesion) return;
+    const p = location.pathname;
+    if (p.startsWith('/business/') && !/\/business\/(login|registro|ayuda)/.test(p)) irAlLoginCaducada();
+  });
 }
 
 // Shared by requireAdmin() and by the login/registro redirect logic, which
@@ -75,6 +172,14 @@ async function getBusinessAccount(userId) {
   return data ?? null;
 }
 
+// Como getBusinessAccount, pero un fallo de red o del servidor lanza ErrorDeCarga
+// en vez de devolver null: si no, el panel mandaba a "completa tu registro" a un
+// restaurante que sí existe solo porque la consulta había fallado.
+async function getBusinessAccountOrThrow(userId) {
+  const res = await sb.from('business_accounts').select('*').eq('id', userId).maybeSingle();
+  return datosOError(res, 'tu restaurante') ?? null;
+}
+
 // ── Onboarding ────────────────────────────────────────────────────────────────
 // Deriva en qué paso del onboarding está un negocio a partir de datos que YA
 // existen — no hay ninguna columna "onboarding_step" que se pueda desincronizar.
@@ -102,12 +207,13 @@ async function computeOnboardingState(account) {
   // que Mike apruebe) el negocio está en 'pending'. Se consulta directo a
   // business_menu_items con la sesión del propio dueño (RLS: business_id = auth.uid()),
   // que sí puede leer sus propias filas sin importar el estado de verificación.
-  const { count: itemCount } = await sb
+  const itemsRes = await sb
     .from('business_menu_items')
     .select('*', { count: 'exact', head: true })
     .eq('business_id', account.id)
     .limit(1);
-  const hasMenuItem = (itemCount ?? 0) > 0;
+  datosOError(itemsRes, 'tu carta');   // un fallo aquí no es "no tienes platos"
+  const hasMenuItem = (itemsRes.count ?? 0) > 0;
 
   const complete = onboardingCompleto({ tieneNombre, tieneDireccion, hasMenuItem });
 
@@ -133,12 +239,13 @@ function onboardingCompleto({ tieneNombre, tieneDireccion, hasMenuItem }) {
 }
 
 async function hasSubmittedVerification(businessId) {
-  const { count } = await sb
+  const res = await sb
     .from('business_verification_docs')
     .select('*', { count: 'exact', head: true })
     .eq('business_id', businessId)
     .limit(1);
-  return (count ?? 0) > 0;
+  datosOError(res, 'tu verificación');
+  return (res.count ?? 0) > 0;
 }
 
 // Guard for every page under /business/* except /business/admin (which uses
@@ -167,7 +274,7 @@ async function requireBusinessAccount(opts) {
     return null;
   }
 
-  const account = await getBusinessAccount(session.user.id);
+  const account = await getBusinessAccountOrThrow(session.user.id);
   if (!account) {
     window.location.replace('/business/registro?motivo=sin-cuenta');
     return null;
@@ -185,6 +292,7 @@ async function requireBusinessAccount(opts) {
 }
 
 async function doSignOut() {
+  cerrandoSesion = true;
   await sb.auth.signOut();
   window.location.replace('/business/login');
 }
@@ -218,8 +326,8 @@ async function fetchRestaurantPosts(account, options = {}) {
 
   if (options.limit) q = q.limit(options.limit * 6);
 
-  const { data: posts, error } = await q;
-  if (error || !posts) return [];
+  // Un fallo aquí lanza (ver datosOError): "0 menciones" solo si de verdad no hay.
+  const posts = datosOError(await q, 'las menciones') ?? [];
 
   const nearby = posts.filter(p => p.lat && p.lng && haversine(lat, lng, p.lat, p.lng) <= 50);
   return options.limit ? nearby.slice(0, options.limit) : nearby;
@@ -306,6 +414,18 @@ function buildSidebar(account, activePage) {
       </button>
     </div>
   </aside>`;
+}
+
+// Si una consulta falla dentro de una acción (crear una carta, mover un plato…) y
+// nadie la recoge, se avisa en vez de dejar la pantalla con datos a medias.
+if (typeof window !== 'undefined') {
+  window.addEventListener('unhandledrejection', e => {
+    if (e.reason instanceof SesionCaducada) { e.preventDefault(); return; }
+    if (e.reason instanceof ErrorDeCarga) {
+      e.preventDefault();
+      alert('No hemos podido cargar los datos. Recarga la página y vuelve a intentarlo.');
+    }
+  });
 }
 
 // El menú "Más" de la cabecera móvil se cierra al tocar fuera.
@@ -418,5 +538,5 @@ function avg(arr) {
 
 // En Node (tests) se exportan las funciones puras; en el navegador `module` no existe.
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onboardingCompleto, traducirError, esc };
+  module.exports = { onboardingCompleto, traducirError, esc, esSesionCaducada, datosOError, ErrorDeCarga, SesionCaducada };
 }

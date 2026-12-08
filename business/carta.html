@@ -184,7 +184,7 @@ async function loadMenus() {
     .select('*')
     .eq('business_id', account.id)
     .order('sort_order', { ascending: true });
-  if (error) { console.error('[carta] loadMenus:', error.message); menus = []; return; }
+  datosOError({ data, error }, 'tus cartas');   // un fallo no es "no tienes ninguna carta"
   menus = data ?? [];
 }
 
@@ -194,7 +194,7 @@ async function loadMenuContent(menuId) {
     .select('*')
     .eq('menu_id', menuId)
     .order('sort_order', { ascending: true });
-  if (sErr) { console.error('[carta] loadSections:', sErr.message); sections = []; items = []; return; }
+  datosOError({ data: sectionData, error: sErr }, 'las secciones de tu carta');
   sections = sectionData ?? [];
 
   if (sections.length === 0) { items = []; return; }
@@ -204,7 +204,7 @@ async function loadMenuContent(menuId) {
     .select('*')
     .in('section_id', sectionIds)
     .order('sort_order', { ascending: true });
-  if (iErr) { console.error('[carta] loadItems:', iErr.message); items = []; return; }
+  datosOError({ data: itemData, error: iErr }, 'los platos de tu carta');
   items = itemData ?? [];
 }
 
@@ -773,7 +773,7 @@ function fmtPrice(n) {
   return Number(n).toFixed(2).replace('.', ',');
 }
 
-init();
+ejecutarPagina(init);
 </script>
 </body>
 </html>

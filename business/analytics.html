@@ -95,22 +95,22 @@ async function init() {
 
   const cartaMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
-  const { data: cartaPageViews } = await sb.from('carta_events')
+  const cartaPageViews = datosOError(await sb.from('carta_events')
     .select('visitor_hash')
     .eq('business_id', account.id)
     .eq('event_type', 'page_view')
     .gte('created_at', cartaMonthStart)
-    .limit(5000);
+    .limit(5000), 'las visitas a tu carta');
   const cartaUniqueVisitors = new Set((cartaPageViews ?? []).map(r => r.visitor_hash)).size;
 
   let cartaTotalViews = 0, cartaYumlistClicks = 0, cartaAvgDurationSec = null;
   let cartaMenuBreakdown = [], cartaItemBreakdown = [];
   if (isPro) {
-    const { data: cartaAllEvents } = await sb.from('carta_events')
+    const cartaAllEvents = datosOError(await sb.from('carta_events')
       .select('event_type, metadata')
       .eq('business_id', account.id)
       .gte('created_at', cartaMonthStart)
-      .limit(5000);
+      .limit(5000), 'el desglose de tu carta');
     const ce = cartaAllEvents ?? [];
 
     cartaTotalViews    = ce.filter(e => e.event_type === 'page_view').length;
@@ -175,11 +175,12 @@ async function init() {
   let nearbyAvg = '—';
   if (isPrem && account?.lat && account?.lng) {
     const delta = 0.0045; // ~500m
-    const { data: nearbyPosts } = await sb.from('posts')
+    const { data: nearbyPosts, error: nearbyError } = await sb.from('posts')
       .select('lat,lng,rating_food,nota_comida,nota,rating_service,nota_servicio,rating_price,nota_precio')
       .gte('lat', account.lat - delta).lte('lat', account.lat + delta)
       .gte('lng', account.lng - delta).lte('lng', account.lng + delta)
       .limit(200);
+    datosOError({ data: nearbyPosts, error: nearbyError }, 'la comparativa con la zona');
 
     if (nearbyPosts) {
       // Exclude own restaurant (50m)
@@ -446,7 +447,7 @@ function toggleSection(btn) {
   btn.textContent = section.classList.contains('collapsed') ? 'Mostrar' : 'Ocultar';
 }
 
-init();
+ejecutarPagina(init);
 </script>
 </body>
 </html>
