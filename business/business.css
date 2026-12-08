@@ -914,8 +914,51 @@ textarea.form-input { resize: vertical; min-height: 90px; }
 
 @keyframes up { to { opacity: 1; transform: translateY(0); } }
 
+/* ─── Cabecera móvil (nombre, estado y menú "Más") ───── */
+/* Solo en móvil: ahí la barra lateral es la barra inferior y su pie no cabe. */
+.mobile-topbar { display: none; }
+.mobile-topbar-name {
+  flex: 1; min-width: 0;
+  font-family: var(--serif); font-size: 19px; color: var(--cream); text-decoration: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mobile-more { position: relative; flex-shrink: 0; }
+.mobile-more summary {
+  list-style: none; cursor: pointer;
+  min-height: 40px; padding: 0 16px; display: flex; align-items: center;
+  border: 1px solid rgba(245,240,232,.16); border-radius: 100px;
+  font-size: 14px; color: var(--cream); background: rgba(245,240,232,.05);
+}
+.mobile-more summary::-webkit-details-marker { display: none; }
+.mobile-more[open] summary { border-color: rgba(196,98,45,.5); background: rgba(196,98,45,.12); }
+.mobile-more-menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 120;
+  min-width: 230px; padding: 6px;
+  background: #1E1B18; border: 1px solid rgba(245,240,232,.14); border-radius: var(--r-md);
+  box-shadow: 0 20px 50px -12px rgba(0,0,0,.7);
+}
+.mobile-more-menu a, .mobile-more-menu button {
+  display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0 14px;
+  border-radius: var(--r-sm); border: none; background: none; text-align: left;
+  font-family: var(--sans); font-size: 15px; color: var(--cream); text-decoration: none; cursor: pointer;
+}
+.mobile-more-menu a:hover, .mobile-more-menu button:hover { background: rgba(245,240,232,.06); }
+.mobile-more-menu button { color: var(--ember); border-top: 1px solid rgba(245,240,232,.08); border-radius: 0 0 var(--r-sm) var(--r-sm); }
+
 /* ─── Responsive ─────────────────────────────────────── */
 @media (max-width: 900px) {
+  .app-layout { display: block; }
+  .mobile-topbar {
+    display: flex; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 85;
+    padding: 10px 14px 10px 20px; min-height: 60px;
+    background: rgba(19,17,16,.94);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(245,240,232,.1);
+  }
+  .mobile-topbar .badge { flex-shrink: 0; }
+  body.onboarding-mode .mobile-topbar { display: none; }
+
   /* La sidebar se convierte en tab bar inferior: navegación siempre visible */
   .sidebar {
     top: auto; bottom: 0;

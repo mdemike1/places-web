@@ -258,7 +258,26 @@ function buildSidebar(account, activePage) {
       icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>' },
   ];
 
-  return `<aside class="sidebar">
+  // Móvil: la barra lateral pasa a ser la barra inferior y su pie (estado, plan y
+  // "Cerrar sesión") no cabe. Esta cabecera lo recoge: nombre, estado y un menú "Más".
+  const shortStatus = { verified: 'Verificado', rejected: 'Rechazado', pending: 'Pendiente' }[status] ?? 'Pendiente';
+  const mobileTopbar = `<header class="mobile-topbar">
+    <a href="/business/dashboard" class="mobile-topbar-name">${esc(account?.restaurant_name ?? 'Tu restaurante')}</a>
+    ${status === 'verified'
+      ? `<span class="badge ${badgeClass}">${shortStatus}</span>`
+      : `<a href="/business/verificacion" class="badge ${badgeClass}" style="text-decoration:none">${shortStatus}</a>`}
+    <details class="mobile-more">
+      <summary aria-label="Más opciones">Más</summary>
+      <div class="mobile-more-menu">
+        ${status !== 'verified' ? `<a href="/business/verificacion">${status === 'rejected' ? 'Verificación: ver el motivo' : 'Verificación'}</a>` : ''}
+        <a href="/business/ayuda">Preguntas frecuentes</a>
+        <a href="mailto:hola@yumlist.app">Escríbenos</a>
+        <button type="button" onclick="doSignOut()">Cerrar sesión</button>
+      </div>
+    </details>
+  </header>`;
+
+  return `${mobileTopbar}<aside class="sidebar">
     <div class="sidebar-logo">
       <a href="/business/dashboard" style="text-decoration:none">
         <svg width="98" viewBox="0 0 120 36" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -268,7 +287,7 @@ function buildSidebar(account, activePage) {
         </svg>
       </a>
     </div>
-    <div class="sidebar-restaurant">${account?.restaurant_name ?? '—'}</div>
+    <div class="sidebar-restaurant">${esc(account?.restaurant_name ?? '—')}</div>
     <div class="sidebar-status">
       ${statusBadge}
       <span class="badge badge-plan">${planName}</span>
@@ -277,12 +296,25 @@ function buildSidebar(account, activePage) {
       ${nav.map(n => `<a href="${n.href}" class="sidebar-link${activePage === n.href ? ' active' : ''}" data-tour="${n.tour}">${n.icon} ${n.label}</a>`).join('')}
     </nav>
     <div class="sidebar-footer">
+      <a href="/business/ayuda" class="btn-signout" style="text-decoration:none">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 0 1 4.6-1.4c.5.7.5 1.7-.2 2.3l-.9.8a2 2 0 0 0-.7 1.5"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/></svg>
+        Preguntas frecuentes
+      </a>
       <button class="btn-signout" onclick="doSignOut()">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         Cerrar sesión
       </button>
     </div>
   </aside>`;
+}
+
+// El menú "Más" de la cabecera móvil se cierra al tocar fuera.
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', e => {
+    document.querySelectorAll('details.mobile-more[open]').forEach(d => {
+      if (!d.contains(e.target)) d.removeAttribute('open');
+    });
+  });
 }
 
 // ── Planes ────────────────────────────────────────────────────────────────────
