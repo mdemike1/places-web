@@ -253,7 +253,7 @@ function render() {
     <div id="menu-panel"></div>
   `;
 
-  renderPublicLinkCard('public-link-card', account.id); // qr-shared.js
+  renderPublicLinkCard('public-link-card', account.id, { verificado: account.status === 'verified' }); // qr-shared.js
   renderMenuTabs();
   renderMenuPanel(activeMenu);
 }

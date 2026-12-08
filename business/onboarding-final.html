@@ -62,30 +62,46 @@ async function init() {
   if (!auth) return;
   const { account } = auth;
 
-  const pendingVerification = account.status === 'pending' || account.status === 'rejected';
+  const verificado = account.status === 'verified';
+  // Solo se dice "lo estamos revisando" si de verdad hay un documento enviado
+  // (la verificación se puede saltar en el onboarding).
+  const docEnviado = verificado ? true : await hasSubmittedVerification(account.id);
+
+  const qrTexto = verificado
+    ? `<h1 class="auth-title" style="font-size:26px">Llévalo a imprimir.</h1>
+       <div class="final-body" style="margin-top:14px">
+         <p>Este es tu código QR. Llévalo a imprimir y pégalo en las mesas: tus clientes lo escanean y ven tu carta al momento, sin descargarse nada y sin publicidad.</p>
+         <p>Este código no cambia nunca, aunque cambies el nombre del restaurante o modifiques la carta entera. Puedes imprimirlo con tranquilidad.</p>
+       </div>`
+    : `<h1 class="auth-title" style="font-size:26px">Tu QR ya está listo.</h1>
+       <div class="final-body" style="margin-top:14px">
+         <p>Ya puedes descargarlo, pero <strong style="color:var(--cream);font-weight:500">funcionará cuando verifiquemos tu restaurante</strong>. Hasta entonces, quien lo escanee verá un aviso de que la carta se activará pronto.</p>
+         <p>Te avisaremos por email en cuanto esté verificado: ese es el momento de imprimirlo y ponerlo en las mesas. El código no cambia nunca, aunque cambies el nombre o la carta.</p>
+       </div>`;
+
+  const verificacionTexto = verificado ? ''
+    : docEnviado
+      ? `<p>Estamos revisando tu documento. En menos de 48 horas te avisamos por correo y tu carta y tu perfil pasarán a ser visibles.</p>`
+      : `<p>Para que tu carta y tu perfil sean visibles, falta verificar que el restaurante es tuyo. <a href="/business/verificacion" class="auth-link">Sube un documento</a> cuando puedas: lo revisamos en menos de 48 horas.</p>`;
 
   document.getElementById('content').innerHTML = `
     <div class="page-label">Tu código QR</div>
-    <h1 class="auth-title" style="font-size:26px">Llévalo a imprimir.</h1>
-    <div class="final-body" style="margin-top:14px">
-      <p>Este es tu código QR. Llévalo a imprimir y pégalo en las mesas: tus clientes lo escanean y ven tu carta al momento, sin descargarse nada y sin publicidad.</p>
-      <p>Este código no cambia nunca, aunque cambies el nombre del restaurante o modifiques la carta entera. Puedes imprimirlo con tranquilidad.</p>
-    </div>
+    ${qrTexto}
 
     <div class="qr-card" id="public-link-card"></div>
 
     <div style="height:8px"></div>
     <h1 class="auth-title" style="font-size:26px">Ya está</h1>
     <div class="final-body" style="margin-top:14px">
-      <p>Tu cuenta está configurada. Desde el panel puedes editar tu carta cuando quieras, ver quién habla de tu restaurante y responder a tus clientes.</p>
-      ${pendingVerification ? `<p>Estamos revisando tu documento. En menos de 48 horas te avisamos por correo y tu perfil pasará a ser visible.</p>` : ''}
+      <p>Tu cuenta está configurada. Desde el panel puedes editar tu carta cuando quieras y ver quién habla de tu restaurante.</p>
+      ${verificacionTexto}
       <p>Si te surge cualquier duda, tienes las <a href="/business/ayuda" target="_blank" rel="noopener" class="auth-link">preguntas frecuentes</a> siempre a mano.</p>
     </div>
 
     <button class="btn-primary" style="margin-top:20px" onclick="location.href='/business/dashboard'">Ir a mi panel</button>
   `;
 
-  renderPublicLinkCard('public-link-card', account.id); // qr-shared.js
+  renderPublicLinkCard('public-link-card', account.id, { verificado }); // qr-shared.js
 }
 
 init();

@@ -168,7 +168,7 @@ async function init() {
     .eq('id', businessId)
     .maybeSingle();
 
-  if (error || !biz) { showNotFound(); return; }
+  if (error || !biz) { await showNotFoundOrPending(businessId); return; }
   account = biz;
   document.title = `${account.restaurant_name || 'Restaurante'} — yumlist`;
 
@@ -373,6 +373,27 @@ function showNotFound() {
         <div class="not-found-logo">${yumlistLogo(130)}</div>
         <div class="empty-state-title">Restaurante no encontrado</div>
         <p class="empty-state-body">Este enlace no corresponde a ningún restaurante en yumlist.</p>
+      </div>
+    </div>`;
+}
+
+// Mismo criterio que carta-publica.html: de un restaurante pendiente no se enseña
+// ningún dato, solo que existe y que se activará al verificarlo (carta_estado).
+async function showNotFoundOrPending(id) {
+  let estado = null;
+  if (id && /^[0-9a-f-]{36}$/i.test(id)) {
+    try {
+      const { data, error } = await sb.rpc('carta_estado', { p_business_id: id });
+      if (!error) estado = data;
+    } catch (_) { /* sin red o sin función: no encontrado */ }
+  }
+  if (estado !== 'pendiente') { showNotFound(); return; }
+  document.getElementById('root').innerHTML = `
+    <div class="page">
+      <div class="not-found">
+        <div class="not-found-logo">${yumlistLogo(130)}</div>
+        <div class="empty-state-title">Este perfil se activará en cuanto verifiquemos el restaurante</div>
+        <p class="empty-state-body">El restaurante ya está en yumlist y estamos revisando sus datos. Vuelve en unos días.</p>
       </div>
     </div>`;
 }
