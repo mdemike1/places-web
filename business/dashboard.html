@@ -42,6 +42,14 @@ async function init() {
        </div>`
     : '';
 
+  // Sin fotos se puede terminar el onboarding (no son obligatorias): aquí se recuerda.
+  const hasPhotos = Array.isArray(account.photos) && account.photos.length > 0;
+  const photosBanner = hasPhotos ? '' :
+    `<div class="alert alert-info" style="margin-bottom:24px">
+        <strong>Tu restaurante todavía no tiene fotos.</strong> Son lo primero que ve alguien que no te conoce, en tu perfil y en tu carta.
+        <a href="/business/perfil#fotos" class="auth-link" style="margin-left:8px">Subir fotos →</a>
+     </div>`;
+
   // Fetch posts
   const posts   = await fetchRestaurantPosts(account);
   const now     = new Date();
@@ -116,6 +124,7 @@ async function init() {
 
   content.innerHTML = `
     ${pendingBanner}
+    ${photosBanner}
     <div class="page-header" data-tour="dashboard-intro">
       <div class="page-label">Panel principal</div>
       <h1 class="page-title">${esc(account?.restaurant_name ?? 'Tu restaurante')}</h1>

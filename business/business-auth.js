@@ -86,6 +86,10 @@ async function getBusinessAccount(userId) {
 // poder salir nunca del todo. Su recordatorio permanente ya vive en el badge del
 // sidebar (buildSidebar), que enlaza a /business/verificacion en cualquier
 // momento — no hace falta que el onboarding la fuerce dos veces.
+//
+// Las fotos NO forman parte de "complete": quien no las tiene a mano en ese momento
+// puede continuar sin ellas y entrar al panel, que le recuerda subirlas (antes eran
+// obligatorias aquí y el onboarding le devolvía al mismo paso una y otra vez).
 async function computeOnboardingState(account) {
   const hasLocalData = !!(account.description && account.description.trim());
   const hasPhotos    = Array.isArray(account.photos) && account.photos.length > 0;
@@ -102,11 +106,11 @@ async function computeOnboardingState(account) {
     .limit(1);
   const hasMenuItem = (itemCount ?? 0) > 0;
 
-  const complete = hasLocalData && hasPhotos && hasMenuItem;
+  const complete = onboardingCompleto({ hasLocalData, hasMenuItem });
 
   let nextStep = null;
   if (!complete) {
-    if (!hasLocalData || !hasPhotos) {
+    if (!hasLocalData) {
       nextStep = 'perfil';
     } else if (account.status === 'pending' && !(await hasSubmittedVerification(account.id))) {
       nextStep = 'verificacion';
@@ -116,6 +120,12 @@ async function computeOnboardingState(account) {
   }
 
   return { complete, hasLocalData, hasPhotos, hasMenuItem, nextStep };
+}
+
+// Lo mínimo para usar el panel: una descripción y un plato en la carta. Las fotos
+// y la verificación quedan fuera a propósito (ver computeOnboardingState).
+function onboardingCompleto({ hasLocalData, hasMenuItem }) {
+  return !!hasLocalData && !!hasMenuItem;
 }
 
 async function hasSubmittedVerification(businessId) {
@@ -368,4 +378,9 @@ function startOfMonth() {
 function avg(arr) {
   if (!arr.length) return '—';
   return (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1);
+}
+
+// En Node (tests) se exportan las funciones puras; en el navegador `module` no existe.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { onboardingCompleto, traducirError, esc };
 }

@@ -354,6 +354,9 @@ async function init() {
   hoursState = initHoursState(account);
 
   renderPage(account);
+  // El contenido se pinta por JS, así que el navegador no puede saltar solo al ancla
+  // (el panel enlaza a /business/perfil#fotos para recordar subirlas).
+  if (location.hash === '#fotos') document.getElementById('fotos')?.scrollIntoView({ block: 'start' });
 
   if (!onboarding) initTourForPage(account);
 }
@@ -423,7 +426,7 @@ function renderPage(account) {
       <div id="hours-editor"></div>
 
       <!-- Fotos -->
-      <div class="section-sep">Fotos del local</div>
+      <div class="section-sep" id="fotos">Fotos del local</div>
       <div id="photos-grid" class="photos-grid"></div>
       <div class="form-hint" style="margin-top:0">Sube fotos de tu local y de tus platos (hasta 3). Es lo primero que se ve en tu perfil y en tu carta, así que elige las que mejor representen el sitio. Con luz natural funcionan mejor.</div>
 
@@ -771,21 +774,26 @@ function formatDayHoursShort(dayState) {
   return dayState.shifts.map(s => `${s.open}–${s.close}`).join(', ');
 }
 
-// Insiste sin bloquear: si en onboarding faltan los campos núcleo, pide
-// confirmación explícita en vez de dejar "Continuar" deshabilitado — un
-// restaurante atascado que no puede salir se va.
-function confirmIncompleteCoreData() {
-  const description = document.getElementById('descripcion').value.trim();
+// En el onboarding, la descripción es lo único obligatorio de esta pantalla (se
+// escribe en un momento). Las fotos no: quien no las tenga a mano puede seguir y
+// el panel le recordará subirlas — computeOnboardingState ya no las exige, así
+// que "continuar sin fotos" lleva de verdad al siguiente paso.
+function checkOnboardingCoreData() {
+  const descEl = document.getElementById('descripcion');
+  if (!descEl.value.trim()) {
+    showAlert('Escribe dos o tres líneas sobre tu restaurante para continuar. Es lo primero que lee alguien que no te conoce.', 'error', { persist: true });
+    descEl.classList.add('error');
+    descEl.focus();
+    return false;
+  }
+  descEl.classList.remove('error');
   const hasAnyPhoto = photoPaths.filter(p => !removePhotos.includes(p)).length > 0 || newPhotoFiles.length > 0;
-  if (description && hasAnyPhoto) return true;
-  const faltan = [];
-  if (!description) faltan.push('la descripción');
-  if (!hasAnyPhoto) faltan.push('las fotos');
-  return confirm(`Todavía te falta ${faltan.join(' y ')}. Son lo primero que ve alguien que no te conoce — ¿seguro que quieres continuar sin completarlo? Puedes volver a esta página cuando quieras.`);
+  if (hasAnyPhoto) return true;
+  return confirm('¿Continuar sin fotos? Puedes subirlas más tarde desde "Mi perfil" y te lo recordaremos en el panel.');
 }
 
 async function saveProfile() {
-  if (onboarding && !confirmIncompleteCoreData()) return;
+  if (onboarding && !checkOnboardingCoreData()) return;
 
   const alerts = document.getElementById('alerts');
   alerts.innerHTML = '';
@@ -881,10 +889,16 @@ async function saveProfile() {
   renderPhotos();
 }
 
-function showAlert(msg, type) {
+// opts.persist: el aviso no desaparece solo y se lleva la pantalla hasta él (en el
+// móvil el formulario es largo y el botón de guardar queda muy por debajo).
+function showAlert(msg, type, opts) {
   const alerts = document.getElementById('alerts');
   if (!alerts) return;
   alerts.innerHTML = `<div class="alert alert-${type}" style="margin-bottom:20px">${msg}</div>`;
+  if (opts && opts.persist) {
+    alerts.scrollIntoView({ block: 'center' });
+    return;
+  }
   setTimeout(() => { alerts.innerHTML = ''; }, 4000);
 }
 
