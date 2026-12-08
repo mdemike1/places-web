@@ -44,6 +44,21 @@
       <button type="submit" class="btn-primary" id="submit-btn">Entrar</button>
     </form>
 
+    <div style="text-align:center;margin-top:16px">
+      <button type="button" id="forgot-link" class="auth-link" aria-expanded="false" aria-controls="forgot-form"
+        style="background:none;border:none;padding:10px 4px;cursor:pointer;font-family:inherit">¿Has olvidado tu contraseña?</button>
+    </div>
+
+    <form id="forgot-form" hidden style="margin-top:12px">
+      <p class="auth-sub" style="margin-bottom:16px">Escribe el email con el que entras al panel y te enviaremos un enlace para crear una contraseña nueva.</p>
+      <div class="form-group">
+        <label class="form-label" for="forgot-email">Email</label>
+        <input class="form-input" type="email" id="forgot-email" placeholder="restaurante@email.com" required autocomplete="email">
+      </div>
+      <div id="forgot-msg"></div>
+      <button type="submit" class="btn-primary" id="forgot-btn">Enviar enlace</button>
+    </form>
+
     <div class="auth-footer">
       ¿No tienes cuenta? <a href="/business/registro" class="auth-link">Regístrate</a>
     </div>
@@ -69,6 +84,47 @@
   // Redirect if already logged in.
   sb.auth.getSession().then(({ data: { session } }) => {
     if (session) routeAfterLogin(session.user.id);
+  });
+
+  // ── Recuperar contraseña ────────────────────────────────────────────────
+  // Mismo destino que usa la app (yumlist-app/app/login.tsx), así que ya está en la
+  // lista de redirecciones permitidas de Supabase Auth. La marca en localStorage
+  // solo sirve para que reset-password.html ofrezca "Entrar al panel" al terminar
+  // (si el enlace se abre en otro dispositivo, enseña los textos generales).
+  const RESET_REDIRECT = 'https://yumlist.app/reset-password';
+  document.getElementById('forgot-link').addEventListener('click', () => {
+    const form = document.getElementById('forgot-form');
+    form.hidden = !form.hidden;
+    document.getElementById('forgot-link').setAttribute('aria-expanded', String(!form.hidden));
+    if (!form.hidden) {
+      const emailEl = document.getElementById('forgot-email');
+      if (!emailEl.value) emailEl.value = document.getElementById('email').value.trim();
+      emailEl.focus();
+    }
+  });
+
+  document.getElementById('forgot-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = document.getElementById('forgot-email').value.trim();
+    const msg   = document.getElementById('forgot-msg');
+    const btn   = document.getElementById('forgot-btn');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      msg.innerHTML = '<div class="alert alert-error">Escribe un email válido.</div>';
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Enviando…';
+    try { localStorage.setItem('yumlist_reset_origen', 'negocio'); } catch (_) {}
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: RESET_REDIRECT });
+    btn.disabled = false;
+    btn.textContent = 'Enviar enlace';
+    if (error && /rate limit|for security purposes/i.test(error.message ?? '')) {
+      msg.innerHTML = `<div class="alert alert-error">${esc(traducirError(error))}</div>`;
+      return;
+    }
+    if (error) console.error('[login] resetPasswordForEmail:', error.message);
+    // El mismo mensaje exista o no la cuenta: no se revela qué emails están registrados.
+    msg.innerHTML = `<div class="alert alert-success">Si hay una cuenta con <strong>${esc(email)}</strong>, te llegará un correo en unos minutos con un enlace para crear una contraseña nueva. Mira también en la carpeta de spam.</div>`;
   });
 
   document.getElementById('login-form').addEventListener('submit', async e => {
