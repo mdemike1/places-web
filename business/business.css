@@ -1181,12 +1181,23 @@ textarea.form-input { resize: vertical; min-height: 90px; }
 /* Texto solo para lectores de pantalla */
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* Ranking (platos más vistos, más fotografiados…) */
+.ui-rank { list-style: none; margin-top: var(--s3); }
+.ui-rank li { display: grid; grid-template-columns: 22px 1fr; gap: var(--s3); align-items: center; padding: var(--s2) 0; font-size: var(--fs-sm); color: var(--text); }
+.ui-rank-n { font-family: var(--serif); font-size: var(--fs-lg); color: var(--text-3); line-height: 1; }
+.ui-rank-body { min-width: 0; }
+.ui-meter { height: 6px; background: var(--surface-2); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.ui-meter > i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
 /* Rejilla de dos columnas que pasa a una en móvil */
 .ui-grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--s5); align-items: start; }
+.ui-grid-even { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); align-items: start; }
 @media (max-width: 900px) {
-  .ui-grid-2 { grid-template-columns: 1fr; }
+  .ui-grid-2, .ui-grid-even { grid-template-columns: 1fr; }
   .ui-h1 { font-size: var(--fs-xl); }
   .ui-kpis { grid-template-columns: 1fr 1fr; }
+  /* Con un número impar de tarjetas, la primera (la principal) a todo el ancho. */
+  .ui-kpis > :first-child:nth-last-child(2n+1) { grid-column: 1 / -1; }
 }
 
 /* ─── Accesibilidad: movimiento reducido ─────────────── */
