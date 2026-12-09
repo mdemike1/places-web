@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { siguienteTarea, listaComprobacion, saludo, nombrePila } = require('../business/panel-inicio.js');
 
-const COMPLETO = { status: 'verified', docEnviado: true, tieneFotos: true, tieneHorario: true, numPlatos: 12, qrDescargado: true };
+const COMPLETO = { status: 'verified', docEnviado: true, tieneDescripcion: true, tieneFotos: true, tieneHorario: true, numPlatos: 12, qrDescargado: true };
 const clave = e => siguienteTarea({ ...COMPLETO, ...e }).clave;
 
 test('rechazado va primero', () => {
@@ -12,6 +12,11 @@ test('rechazado va primero', () => {
 
 test('pendiente sin documento: verificar, antes que las fotos', () => {
   assert.equal(clave({ status: 'pending', docEnviado: false, tieneFotos: false }), 'verificacion');
+});
+
+test('la descripción va antes que las fotos, y ninguna de las dos antes que la verificación', () => {
+  assert.equal(clave({ tieneDescripcion: false, tieneFotos: false }), 'descripcion');
+  assert.equal(clave({ status: 'pending', docEnviado: false, tieneDescripcion: false }), 'verificacion');
 });
 
 test('después: fotos, horario y carta', () => {
@@ -40,6 +45,8 @@ test('lista de comprobación', () => {
   const l = listaComprobacion({ ...COMPLETO, status: 'pending', docEnviado: true, tieneFotos: false });
   assert.equal(l.length, 6);
   assert.equal(l.find(i => i.texto.startsWith('Fotos')).hecho, false);
+  assert.equal(l.find(i => i.texto.startsWith('Descripción')).hecho, true);
+  assert.equal(listaComprobacion({ ...COMPLETO, tieneDescripcion: false })[0].texto, 'Descripción (sin escribir)');
   assert.equal(l.find(i => i.texto.startsWith('Verificación')).texto, 'Verificación en revisión');
 });
 

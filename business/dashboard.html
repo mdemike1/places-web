@@ -56,6 +56,7 @@ async function init() {
   const estado = {
     status: account.status,
     docEnviado,
+    tieneDescripcion: !!(account.description && account.description.trim()),
     tieneFotos: Array.isArray(account.photos) && account.photos.length > 0,
     tieneHorario: !!(account.hours && account.hours.days),
     numPlatos: platosRes.count ?? 0,

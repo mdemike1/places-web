@@ -12,7 +12,7 @@
 const PLATOS_CARTA_COMPLETA = 5;
 
 /**
- * estado = { status, docEnviado, tieneFotos, tieneHorario, numPlatos, qrDescargado }
+ * estado = { status, docEnviado, tieneDescripcion, tieneFotos, tieneHorario, numPlatos, qrDescargado }
  * Devuelve { clave, titulo, texto, accion: { tipo: 'enlace'|'qr'|'copiar'|null, href?, etiqueta? } }
  */
 function siguienteTarea(e) {
@@ -27,6 +27,11 @@ function siguienteTarea(e) {
     return { clave: 'verificacion', titulo: 'Verifica que el restaurante es tuyo',
       texto: 'Hasta que lo verifiquemos, tu carta y tu perfil no son públicos. Basta con una foto o un PDF de un documento con el CIF o el nombre del titular.',
       accion: { tipo: 'enlace', href: '/business/verificacion', etiqueta: 'Subir documento' } };
+  }
+  if (!e.tieneDescripcion) {
+    return { clave: 'descripcion', titulo: 'Cuenta en dos líneas qué hace especial tu restaurante',
+      texto: 'Qué se come, qué ambiente hay, qué te hace distinto. Es lo primero que lee alguien que no te conoce, en tu perfil y en tu carta.',
+      accion: { tipo: 'enlace', href: '/business/perfil', etiqueta: 'Escribir la descripción' } };
   }
   if (!e.tieneFotos) {
     return { clave: 'fotos', titulo: 'Sube fotos de tu local',
@@ -64,7 +69,7 @@ function listaComprobacion(e) {
   const n = e.numPlatos ?? 0;
   const verificado = e.status === 'verified';
   return [
-    { texto: 'Datos y descripción', hecho: true, href: '/business/perfil' },
+    { texto: e.tieneDescripcion ? 'Descripción' : 'Descripción (sin escribir)', hecho: !!e.tieneDescripcion, href: '/business/perfil' },
     { texto: e.tieneFotos ? 'Fotos del local' : 'Fotos del local (sin subir)', hecho: !!e.tieneFotos, href: '/business/perfil#fotos' },
     { texto: e.tieneHorario ? 'Horario' : 'Horario (sin poner)', hecho: !!e.tieneHorario, href: '/business/perfil' },
     { texto: `Carta con ${n} ${n === 1 ? 'plato' : 'platos'}`, hecho: n >= PLATOS_CARTA_COMPLETA, href: '/business/carta' },
