@@ -1,5 +1,5 @@
-// El onboarding se da por terminado con una descripción y un plato. Las fotos no
-// cuentan: quien continúa sin ellas tiene que llegar al panel, no volver al mismo paso.
+// El onboarding se da por terminado con nombre, dirección y un plato. La descripción y
+// las fotos no cuentan: quien continúa sin ellas tiene que llegar al panel.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -7,19 +7,20 @@ const assert = require('node:assert/strict');
 global.supabase = { createClient: () => ({}) };
 const { onboardingCompleto } = require('../business/business-auth.js');
 
-test('con descripción y un plato está completo, aunque no tenga fotos', () => {
-  assert.equal(onboardingCompleto({ hasLocalData: true, hasMenuItem: true }), true);
+test('con nombre, dirección y un plato está completo, sin descripción ni fotos', () => {
+  assert.equal(onboardingCompleto({ tieneNombre: true, tieneDireccion: true, hasMenuItem: true }), true);
 });
 
-test('sin descripción no está completo', () => {
-  assert.equal(onboardingCompleto({ hasLocalData: false, hasMenuItem: true }), false);
+test('sin nombre o sin dirección no está completo', () => {
+  assert.equal(onboardingCompleto({ tieneNombre: false, tieneDireccion: true, hasMenuItem: true }), false);
+  assert.equal(onboardingCompleto({ tieneNombre: true, tieneDireccion: false, hasMenuItem: true }), false);
 });
 
 test('sin ningún plato no está completo', () => {
-  assert.equal(onboardingCompleto({ hasLocalData: true, hasMenuItem: false }), false);
+  assert.equal(onboardingCompleto({ tieneNombre: true, tieneDireccion: true, hasMenuItem: false }), false);
 });
 
-test('las fotos no aparecen en la regla', () => {
-  // Si alguien vuelve a añadir hasPhotos a la condición, este test lo recuerda.
-  assert.equal(onboardingCompleto({ hasLocalData: true, hasMenuItem: true, hasPhotos: false }), true);
+test('la descripción y las fotos no aparecen en la regla', () => {
+  // Si alguien vuelve a añadirlas a la condición, este test lo recuerda.
+  assert.equal(onboardingCompleto({ tieneNombre: true, tieneDireccion: true, hasMenuItem: true, hasLocalData: false, hasPhotos: false }), true);
 });

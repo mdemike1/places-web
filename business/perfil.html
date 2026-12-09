@@ -774,22 +774,25 @@ function formatDayHoursShort(dayState) {
   return dayState.shifts.map(s => `${s.open}–${s.close}`).join(', ');
 }
 
-// En el onboarding, la descripción es lo único obligatorio de esta pantalla (se
-// escribe en un momento). Las fotos no: quien no las tenga a mano puede seguir y
-// el panel le recordará subirlas — computeOnboardingState ya no las exige, así
-// que "continuar sin fotos" lleva de verdad al siguiente paso.
+// En el onboarding solo son obligatorios el nombre y la dirección (vienen ya del
+// registro). La descripción y las fotos no: quien no las tenga a mano sigue, y el
+// panel se las pide después en "Lo siguiente". computeOnboardingState tampoco las
+// exige, así que continuar sin ellas lleva de verdad al siguiente paso.
 function checkOnboardingCoreData() {
-  const descEl = document.getElementById('descripcion');
-  if (!descEl.value.trim()) {
-    showAlert('Escribe dos o tres líneas sobre tu restaurante para continuar. Es lo primero que lee alguien que no te conoce.', 'error', { persist: true });
-    descEl.classList.add('error');
-    descEl.focus();
-    return false;
+  for (const [id, mensaje] of [
+    ['restaurant_name', 'Escribe el nombre de tu restaurante para continuar.'],
+    ['direccion', 'Escribe la dirección de tu restaurante para continuar: la usamos para situarte en el mapa.'],
+  ]) {
+    const el = document.getElementById(id);
+    if (!el.value.trim()) {
+      showAlert(mensaje, 'error', { persist: true });
+      el.classList.add('error');
+      el.focus();
+      return false;
+    }
+    el.classList.remove('error');
   }
-  descEl.classList.remove('error');
-  const hasAnyPhoto = photoPaths.filter(p => !removePhotos.includes(p)).length > 0 || newPhotoFiles.length > 0;
-  if (hasAnyPhoto) return true;
-  return confirm('¿Continuar sin fotos? Puedes subirlas más tarde desde "Mi perfil" y te lo recordaremos en el panel.');
+  return true;
 }
 
 async function saveProfile() {
@@ -879,6 +882,7 @@ async function saveProfile() {
 
   if (onboarding) {
     status.textContent = '✓ Guardado';
+    markPerfilOnboardingDone(bizAccount.id);   // que la bienvenida no vuelva a salir
     goToNextOnboardingStep();
     return;
   }

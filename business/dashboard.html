@@ -42,12 +42,15 @@ async function init() {
        </div>`
     : '';
 
-  // Sin fotos se puede terminar el onboarding (no son obligatorias): aquí se recuerda.
+  // Sin descripción ni fotos se puede terminar el onboarding (no son obligatorias):
+  // aquí se recuerda lo que falte.
   const hasPhotos = Array.isArray(account.photos) && account.photos.length > 0;
-  const photosBanner = hasPhotos ? '' :
+  const hasDescription = !!(account.description && account.description.trim());
+  const faltan = [!hasDescription && 'una descripción', !hasPhotos && 'fotos'].filter(Boolean);
+  const photosBanner = faltan.length === 0 ? '' :
     `<div class="alert alert-info" style="margin-bottom:24px">
-        <strong>Tu restaurante todavía no tiene fotos.</strong> Son lo primero que ve alguien que no te conoce, en tu perfil y en tu carta.
-        <a href="/business/perfil#fotos" class="auth-link" style="margin-left:8px">Subir fotos →</a>
+        <strong>Tu restaurante todavía no tiene ${faltan.join(' ni ')}.</strong> Es lo primero que ve alguien que no te conoce, en tu perfil y en tu carta.
+        <a href="/business/perfil${hasDescription ? '#fotos' : ''}" class="auth-link" style="margin-left:8px">Completar mi perfil →</a>
      </div>`;
 
   // Fetch posts

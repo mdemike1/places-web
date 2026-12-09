@@ -61,7 +61,9 @@ async function init() {
     return;
   }
 
-  const isFresh = !state.hasLocalData && !state.hasPhotos;
+  // Recién registrado: nada rellenado y sin haber pasado aún por "Tu restaurante".
+  const isFresh = !state.hasLocalData && !state.hasPhotos && !state.hasMenuItem
+    && !wasPerfilOnboardingDone(account.id);
   if (!isFresh) {
     // computeOnboardingState() no puede saber si la verificación se saltó o
     // si simplemente no se ha llegado todavía (saltar no deja fila en

@@ -87,11 +87,14 @@ async function getBusinessAccount(userId) {
 // sidebar (buildSidebar), que enlaza a /business/verificacion en cualquier
 // momento — no hace falta que el onboarding la fuerce dos veces.
 //
-// Las fotos NO forman parte de "complete": quien no las tiene a mano en ese momento
-// puede continuar sin ellas y entrar al panel, que le recuerda subirlas (antes eran
-// obligatorias aquí y el onboarding le devolvía al mismo paso una y otra vez).
+// Lo mínimo para terminar es nombre, dirección y un plato. La descripción y las fotos
+// NO forman parte de "complete": quien no las tiene a mano puede continuar sin ellas y
+// el panel se las pide en "Lo siguiente" (antes eran obligatorias aquí y el onboarding
+// le devolvía al mismo paso una y otra vez).
 async function computeOnboardingState(account) {
   const hasLocalData = !!(account.description && account.description.trim());
+  const tieneNombre    = !!(account.restaurant_name && account.restaurant_name.trim());
+  const tieneDireccion = !!(account.address && account.address.trim());
   const hasPhotos    = Array.isArray(account.photos) && account.photos.length > 0;
 
   // OJO: esto NO se puede derivar de business_public.has_menu — esa vista solo
@@ -106,11 +109,11 @@ async function computeOnboardingState(account) {
     .limit(1);
   const hasMenuItem = (itemCount ?? 0) > 0;
 
-  const complete = onboardingCompleto({ hasLocalData, hasMenuItem });
+  const complete = onboardingCompleto({ tieneNombre, tieneDireccion, hasMenuItem });
 
   let nextStep = null;
   if (!complete) {
-    if (!hasLocalData) {
+    if (!tieneNombre || !tieneDireccion) {
       nextStep = 'perfil';
     } else if (account.status === 'pending' && !(await hasSubmittedVerification(account.id))) {
       nextStep = 'verificacion';
@@ -122,10 +125,11 @@ async function computeOnboardingState(account) {
   return { complete, hasLocalData, hasPhotos, hasMenuItem, nextStep };
 }
 
-// Lo mínimo para usar el panel: una descripción y un plato en la carta. Las fotos
-// y la verificación quedan fuera a propósito (ver computeOnboardingState).
-function onboardingCompleto({ hasLocalData, hasMenuItem }) {
-  return !!hasLocalData && !!hasMenuItem;
+// Lo mínimo para usar el panel: nombre, dirección y un plato en la carta. La
+// descripción, las fotos y la verificación quedan fuera a propósito (ver
+// computeOnboardingState): son tareas del panel, no un bloqueo.
+function onboardingCompleto({ tieneNombre, tieneDireccion, hasMenuItem }) {
+  return !!tieneNombre && !!tieneDireccion && !!hasMenuItem;
 }
 
 async function hasSubmittedVerification(businessId) {
