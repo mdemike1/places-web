@@ -283,6 +283,7 @@
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="business-auth.js"></script>
 <script src="identidad-negocio.js"></script>
+<script src="fotos-shared.js"></script>
 <script src="geocode-shared.js"></script>
 <script src="onboarding-shared.js"></script>
 <script src="tour-shared.js"></script>
@@ -525,7 +526,7 @@ function renderPhotos() {
         <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
       </svg>
       <span>Añadir foto</span>
-      <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" onchange="addPhoto(event)">
+      <input type="file" accept="${FOTO_ACCEPT}" onchange="addPhoto(event)" aria-label="Añadir foto del local">
     </label>`;
   }
 
@@ -542,14 +543,23 @@ function removeNewPhoto(idx) {
   renderPhotos();
 }
 
-function addPhoto(e) {
+// La foto se prepara nada más elegirla (fotos-shared.js: ≤ 1600 px, JPEG al 82 %):
+// la vista previa ya es lo que se va a subir, y si no se puede abrir se dice ahora,
+// no al guardar.
+async function addPhoto(e) {
   const file = e.target.files[0];
+  e.target.value = '';
   if (!file) return;
-  if (file.size > 8 * 1024 * 1024) {
-    showAlert('La foto supera los 8 MB.', 'error');
+  const status = document.getElementById('save-status');
+  status.textContent = 'Preparando la foto…';
+  try {
+    newPhotoFiles.push(await prepararFoto(file));
+    status.textContent = '';
+  } catch (err) {
+    status.textContent = '';
+    showAlert(esc(err instanceof ErrorFoto ? err.message : 'No hemos podido preparar la foto. Prueba con otra.'), 'error', { persist: true });
     return;
   }
-  newPhotoFiles.push(file);
   renderPhotos();
 }
 
@@ -818,32 +828,28 @@ async function saveProfile() {
   btn.disabled = true;
   status.textContent = 'Guardando…';
 
-  // 1. Upload new photos
+  // 1. Subir las fotos nuevas (ya preparadas como JPEG al elegirlas).
+  //    Si una falla, se borran las que ya se habían subido en este intento.
+  const subidas = [];
   for (const file of newPhotoFiles) {
-    const ext  = file.name.split('.').pop().toLowerCase().replace('heic', 'jpg');
-    const path = `${bizAccount.id}/photos/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error } = await sb.storage.from('business-docs').upload(path, file, { upsert: false });
+    const path = rutaFotoLocal(bizAccount.id);
+    const { error } = await sb.storage.from('business-docs').upload(path, file, { upsert: false, contentType: 'image/jpeg' });
     if (error) {
-      showAlert(traducirError(error, 'No hemos podido subir la foto. Inténtalo de nuevo.'), 'error');
+      if (subidas.length) sb.storage.from('business-docs').remove(subidas);
+      showAlert(traducirError(error, 'No hemos podido subir la foto. Inténtalo de nuevo.'), 'error', { persist: true });
       btn.disabled = false;
       status.textContent = '';
       return;
     }
-    photoPaths.push(path);
+    subidas.push(path);
   }
-  newPhotoFiles = [];
 
-  // Remove photos from storage (best-effort)
-  for (const path of removePhotos) {
-    await sb.storage.from('business-docs').remove([path]);
-    photoPaths = photoPaths.filter(p => p !== path);
-  }
-  removePhotos = [];
-
-  // 2. Update business_accounts
+  // 2. Guardar business_accounts. Las fotos quitadas NO se borran todavía de Storage:
+  //    si este update fallara, el perfil seguiría apuntando a ellas.
+  const fotosFinales = fotosTrasGuardar(photoPaths, removePhotos, subidas);
   const cambios = {
     restaurant_name: document.getElementById('restaurant_name').value.trim() || null,
-    photos:          photoPaths.filter(p => !removePhotos.includes(p)),
+    photos:          fotosFinales,
     address:         document.getElementById('direccion').value.trim() || null,
     description:     document.getElementById('descripcion').value.trim() || null,
     cuisine_type:    document.getElementById('tipo_cocina').value.trim() || null,
@@ -872,11 +878,23 @@ async function saveProfile() {
     .eq('id', bizAccount.id);
 
   if (updateError) {
-    showAlert(traducirError(updateError, 'No hemos podido guardar los cambios. Inténtalo de nuevo.'), 'error');
+    // No se ha guardado nada: fuera las fotos recién subidas; las de antes siguen intactas.
+    if (subidas.length) sb.storage.from('business-docs').remove(subidas);
+    showAlert(traducirError(updateError, 'No hemos podido guardar los cambios. Inténtalo de nuevo.'), 'error', { persist: true });
     btn.disabled = false;
     status.textContent = '';
     return;
   }
+
+  // 3. Guardado: ahora sí, se borran de Storage las fotos quitadas. Se espera (en el
+  //    onboarding la página navega justo después) pero un fallo no bloquea: como
+  //    mucho queda un archivo suelto, nunca un perfil con fotos rotas.
+  if (removePhotos.length) {
+    try { await sb.storage.from('business-docs').remove([...removePhotos]); } catch (_) {}
+  }
+  photoPaths = fotosFinales;
+  removePhotos = [];
+  newPhotoFiles = [];
 
   Object.assign(bizAccount, updates);
 

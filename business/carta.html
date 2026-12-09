@@ -128,6 +128,7 @@
 <script src="/alergenos-shared.js"></script>
 <script src="business-auth.js"></script>
 <script src="qr-shared.js"></script>
+<script src="fotos-shared.js"></script>
 <script src="onboarding-shared.js"></script>
 <script src="tour-shared.js"></script>
 <script>
@@ -538,10 +539,18 @@ function toggleAllergen(slug) {
   refreshOpenForm();
 }
 
-function onItemPhotoChange(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  if (file.size > 8 * 1024 * 1024) { alert('La foto supera los 8 MB.'); return; }
+// Se prepara nada más elegirla (≤ 1600 px, JPEG al 82 %, fotos-shared.js): la vista
+// previa ya es lo que se sube, y si la foto no se puede abrir se dice ahora.
+async function onItemPhotoChange(e) {
+  const original = e.target.files[0];
+  if (!original) return;
+  let file;
+  try {
+    file = await prepararFoto(original);
+  } catch (err) {
+    alert(err instanceof ErrorFoto ? err.message : 'No hemos podido preparar la foto. Prueba con otra.');
+    return;
+  }
   formState.photoFile = file;
   formState.photoPreviewUrl = URL.createObjectURL(file);
   formState.removePhoto = false;
@@ -622,7 +631,7 @@ function renderItemForm(sectionId, existingItem) {
 
       <div class="form-group">
         <label class="form-label">Foto (opcional)</label>
-        <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" onchange="onItemPhotoChange(event)">
+        <input type="file" accept="${FOTO_ACCEPT}" onchange="onItemPhotoChange(event)" aria-label="Foto del plato">
         ${photoPreview ? `
           <div class="item-photo-preview">
             <img src="${photoPreview}" alt="">
@@ -672,26 +681,21 @@ async function saveItem(sectionId, existingItemId) {
   const isNew = !existingItemId;
   const id = existingItemId || crypto.randomUUID();
 
+  // Foto del plato: cada foto nueva va a una ruta nueva ({plato}-{marca de tiempo}.jpg,
+  // fotos-shared.js), así la URL cambia y nadie sigue viendo la anterior en caché
+  // (antes se sobrescribía {plato}.{ext} con upsert). La anterior solo se borra
+  // DESPUÉS de guardar el plato: si el guardado falla, el plato sigue con su foto.
+  const oldPath = storagePathFromUrl(formState.existingPhotoUrl);
   let photo_url = formState.removePhoto ? null : (formState.existingPhotoUrl ?? null);
+  let nuevaRuta = null;
   if (formState.photoFile) {
-    const ext = formState.photoFile.name.split('.').pop().toLowerCase();
-    const path = `${account.id}/carta/${id}.${ext}`;
-    const { error: upErr } = await sb.storage.from('business-docs').upload(path, formState.photoFile, { upsert: true });
+    nuevaRuta = rutaFotoPlato(account.id, id);
+    const { error: upErr } = await sb.storage.from('business-docs').upload(nuevaRuta, formState.photoFile, { upsert: false, contentType: 'image/jpeg' });
     if (upErr) { alert(traducirError(upErr, 'No hemos podido subir la foto. Inténtalo de nuevo.')); return; }
-
-    // Borra la foto anterior SOLO si la extensión cambió (ruta distinta) — si es
-    // la misma ruta, upsert:true ya la sobrescribió; borrar aquí sin comprobarlo
-    // podría borrar la que se acaba de subir si la petición de borrado tarda
-    // más que la de subida (no se espera una a la otra a propósito).
-    const oldPath = storagePathFromUrl(formState.existingPhotoUrl);
-    if (oldPath && oldPath !== path) sb.storage.from('business-docs').remove([oldPath]);
-
-    const { data: pub } = sb.storage.from('business-docs').getPublicUrl(path);
-    photo_url = pub.publicUrl;
-  } else if (formState.removePhoto) {
-    const oldPath = storagePathFromUrl(formState.existingPhotoUrl);
-    if (oldPath) sb.storage.from('business-docs').remove([oldPath]);
+    photo_url = sb.storage.from('business-docs').getPublicUrl(nuevaRuta).data.publicUrl;
   }
+  // Si el plato no se llega a guardar, fuera la foto recién subida.
+  const descartarNueva = () => { if (nuevaRuta) sb.storage.from('business-docs').remove([nuevaRuta]); };
 
   const payload = {
     section_id: sectionId, business_id: account.id, name, description, price, price_note,
@@ -703,10 +707,17 @@ async function saveItem(sectionId, existingItemId) {
     payload.id = id;
     payload.sort_order = maxOrder + 1;
     const { error } = await sb.from('business_menu_items').insert(payload);
-    if (error) { alert(traducirError(error, 'No hemos podido guardar el plato. Inténtalo de nuevo.')); return; }
+    if (error) { descartarNueva(); alert(traducirError(error, 'No hemos podido guardar el plato. Inténtalo de nuevo.')); return; }
   } else {
     const { error } = await sb.from('business_menu_items').update(payload).eq('id', id);
-    if (error) { alert(traducirError(error, 'No hemos podido guardar el plato. Inténtalo de nuevo.')); return; }
+    if (error) { descartarNueva(); alert(traducirError(error, 'No hemos podido guardar el plato. Inténtalo de nuevo.')); return; }
+  }
+
+  // Plato guardado: ahora sí, fuera la foto anterior si se ha cambiado o quitado. Se
+  // espera (en el onboarding la página navega justo después); un fallo solo dejaría
+  // un archivo suelto, nunca un plato con la foto rota.
+  if (oldPath && (formState.photoFile || formState.removePhoto) && oldPath !== nuevaRuta) {
+    try { await sb.storage.from('business-docs').remove([oldPath]); } catch (_) {}
   }
 
   // En onboarding, en cuanto se guarda el primer plato de todo el negocio
