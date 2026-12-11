@@ -695,7 +695,7 @@ function validateHours(state) {
     sorted.forEach(s => {
       const dur = toMinutes(s.close) + (s.crossesMidnight ? 24 * 60 : 0) - toMinutes(s.open);
       if (dur > 8 * 60) {
-        warnings.push(`${d.label}: el turno ${s.open}–${s.close} dura ${(dur / 60).toFixed(1)} horas${s.crossesMidnight ? ' (cruza la medianoche)' : ''}. ¿Es correcto?`);
+        warnings.push(`${d.label}: el turno ${s.open}–${s.close} dura ${String(+(dur / 60).toFixed(1)).replace('.', ',')} horas${s.crossesMidnight ? ' (cruza la medianoche)' : ''}. ¿Es correcto?`);
       }
     });
 
@@ -771,8 +771,19 @@ async function saveProfile() {
     showAlert(errors, 'error');
     return;
   }
-  if (warnings.length > 0 && !confirm(warnings.join('\n\n') + '\n\n¿Guardar el horario tal cual?')) {
-    return;
+  if (warnings.length > 0) {
+    const seguir = await confirmarEnPagina({
+      titulo: '¿Guardar el horario tal cual?',
+      texto: warnings,
+      aceptar: 'Guardar así',
+      cancelar: 'Revisar el horario',
+    });
+    if (!seguir) {
+      const bloque = document.getElementById('bloque-horario');
+      bloque.open = true;
+      bloque.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
   }
 
   const btn = document.getElementById('save-btn');

@@ -13,15 +13,20 @@ function publicMenuUrl(businessId) {
   return `https://yumlist.app/r/${businessId}`;
 }
 
+// Copiado: un aviso pequeño. Si el navegador no deja copiar, un diálogo con el
+// enlace ya seleccionado para copiarlo a mano (avisar/dialogo, business-auth.js).
 function copyPublicLink(businessId) {
   const url = publicMenuUrl(businessId);
+  const aMano = () => dialogo({
+    titulo: 'Copia el enlace',
+    texto: 'Tu navegador no nos deja copiarlo. Mantén pulsado el enlace (o pulsa Ctrl+C) para copiarlo.',
+    campo: { etiqueta: 'Enlace de tu carta', valor: url, soloLectura: true },
+    aceptar: 'Hecho', cancelar: null,
+  });
   if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(url).then(
-      () => alert('Enlace copiado.'),
-      () => prompt('Copia el enlace manualmente:', url)
-    );
+    navigator.clipboard.writeText(url).then(() => avisar('Enlace copiado', 'ok'), aMano);
   } else {
-    prompt('Copia el enlace manualmente:', url);
+    aMano();
   }
 }
 
@@ -36,7 +41,7 @@ function downloadQR(businessId) {
   // Comprobación explícita: si la librería del QR (/assets/vendor) no ha llegado a
   // cargar, esto evita un error mudo en consola y le dice al dueño qué hacer.
   if (typeof qrcode === 'undefined') {
-    alert('No se pudo preparar el código QR. Recarga la página y vuelve a intentarlo; si sigue sin funcionar, escríbenos a hola@yumlist.app.');
+    avisar('No se pudo preparar el código QR. Recarga la página y vuelve a intentarlo; si sigue sin funcionar, escríbenos a hola@yumlist.app.', 'error');
     return;
   }
   try {
@@ -49,7 +54,8 @@ function downloadQR(businessId) {
     link.click();
     marcaQrDescargado(businessId);
   } catch (e) {
-    alert('No se pudo generar el QR: ' + e.message);
+    console.error('[qr]', e);
+    avisar('No se pudo generar el QR. Recarga la página y vuelve a intentarlo.', 'error');
   }
 }
 
