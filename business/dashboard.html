@@ -123,7 +123,7 @@ async function init() {
 
       <div class="ui-kpis" data-tour="dashboard-stats">
         <div class="ui-card">
-          <div class="ui-eyebrow">Visitas a tu carta · 7 días</div>
+          <div class="ui-eyebrow" title="Una por persona y día">Visitas a tu carta · 7 días</div>
           <div class="ui-kpi-value">${verificado ? visitas.actual : '—'}</div>
           <div class="ui-kpi-sub${verificado && comparacion.tono ? ` ui-${comparacion.tono}` : ''}">${verificado ? esc(comparacion.texto) : 'Tu carta se activa al verificarte'}</div>
         </div>

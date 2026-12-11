@@ -45,3 +45,15 @@ test('reconoce una sesión caducada', () => {
   assert.equal(esSesionCaducada({ message: 'x' }, 401), true);
   assert.equal(esSesionCaducada({ message: 'internal error' }, 500), false);
 });
+
+// A13: el tiempo medio en la carta, en segundos por debajo de 2 minutos.
+test('formatoDuracion', () => {
+  const { formatoDuracion } = require('../business/business-auth.js');
+  assert.equal(formatoDuracion(0), '0 s');
+  assert.equal(formatoDuracion(29.6), '30 s');
+  assert.equal(formatoDuracion(45), '45 s');
+  assert.equal(formatoDuracion(89), '89 s');
+  assert.equal(formatoDuracion(119), '119 s');
+  assert.equal(formatoDuracion(150), '3 min');
+  assert.equal(formatoDuracion(null), '—');
+});

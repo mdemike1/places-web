@@ -38,8 +38,8 @@ const TOUR_STOPS = [
 
   { key: 'analytics-intro', page: '/business/analytics', title: 'Métricas',
     text: 'Cuánta gente escanea tu QR y abre tu carta. Con el plan Pro ves también qué platos miran más y cuánto tiempo pasan leyendo.' },
-  { key: 'analytics-visitas', page: '/business/analytics', title: 'Visitantes de tu carta',
-    text: 'Cuánta gente distinta abrió tu carta este mes — la señal más directa de si tu QR y tu enlace están funcionando.' },
+  { key: 'analytics-visitas', page: '/business/analytics', title: 'Visitas a tu carta',
+    text: 'Cuántas veces han abierto tu carta este mes, contando a cada persona una vez al día. Es la señal más directa de si tu QR y tu enlace funcionan.' },
 
   { key: 'planes-intro', page: '/business/planes', title: 'Planes',
     text: 'Con el plan gratuito ya tienes perfil, carta digital y QR. Aquí puedes ver qué añaden los planes de pago, sin ningún compromiso.' },

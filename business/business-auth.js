@@ -582,6 +582,16 @@ function mensajeGuardar(el, texto, tipo) {
   if (tipo === 'ok') el._temporizador = setTimeout(() => { el.textContent = ''; }, 4000);
 }
 
+// ── Duraciones ────────────────────────────────────────────────────────────────
+// Por debajo de 2 minutos, en segundos ("45 s"): redondear a minutos daba "0 min"
+// por debajo de 30 s y "1 min" para cualquier cosa entre 30 y 89 s (A13).
+function formatoDuracion(seg) {
+  if (seg == null || !isFinite(seg) || seg < 0) return '—';
+  const s = Math.round(seg);
+  if (s < 120) return `${s} s`;
+  return `${Math.round(s / 60)} min`;
+}
+
 // ── Menús "⋯" (details.ui-menu) ───────────────────────────────────────────────
 // Se cierran al tocar fuera, al elegir una opción o con Escape.
 if (typeof document !== 'undefined') {
@@ -625,5 +635,5 @@ function avg(arr) {
 
 // En Node (tests) se exportan las funciones puras; en el navegador `module` no existe.
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onboardingCompleto, traducirError, esc, esSesionCaducada, datosOError, ErrorDeCarga, SesionCaducada };
+  module.exports = { onboardingCompleto, traducirError, esc, formatoDuracion, esSesionCaducada, datosOError, ErrorDeCarga, SesionCaducada };
 }
