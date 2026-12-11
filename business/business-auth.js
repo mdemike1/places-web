@@ -369,7 +369,8 @@ async function fetchRestaurantPosts(account, options = {}) {
 
   let q = sb
     .from('posts')
-    .select('*, profiles(username, avatar_url)')  // adjust join if needed
+    // is_private: el panel de inicio solo cuenta los posts que salen en la carta pública
+    .select('*, profiles(username, avatar_url, is_private)')
     .gte('lat', lat - delta).lte('lat', lat + delta)
     .gte('lng', lng - delta).lte('lng', lng + delta)
     .order('created_at', { ascending: false });

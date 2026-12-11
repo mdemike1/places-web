@@ -44,14 +44,24 @@ async function init() {
   const verificado = account.status === 'verified';
 
   // Todo lo que no depende entre sí, a la vez.
-  const [banner, docEnviado, platosRes, posts, quieroIr] = await Promise.all([
+  const hace30 = new Date(Date.now() - 30 * DIA_MS).toISOString();
+  const [banner, docEnviado, platosRes, posts, quieroIr, eventosRes] = await Promise.all([
     account.status === 'rejected' ? bannerVerificacion(account) : '',   // con el motivo del rechazo
     verificado ? true : hasSubmittedVerification(account.id),
     sb.from('business_menu_items').select('*', { count: 'exact', head: true }).eq('business_id', account.id),
     fetchRestaurantPosts(account),
     contarQuieroIr(account.id),
+    // Visitas (14 días para comparar semanas) y platos abiertos (30 días) de la carta pública.
+    sb.from('carta_events')
+      .select('event_type, visitor_hash, created_at, metadata')
+      .eq('business_id', account.id)
+      .in('event_type', ['page_view', 'item_expand'])
+      .gte('created_at', hace30)
+      .order('created_at', { ascending: false })
+      .limit(10000),
   ]);
   datosOError(platosRes, 'tu carta');
+  const eventos = datosOError(eventosRes, 'las visitas a tu carta') ?? [];
 
   const estado = {
     status: account.status,
@@ -77,6 +87,12 @@ async function init() {
     servicio.length ? `Servicio ${avg(servicio)}` : '',
     precio.length ? `Precio ${avg(precio)}` : '',
   ].filter(Boolean).join(' · ');
+
+  // Visitas esta semana frente a la anterior, y platos (panel-inicio.js)
+  const visitas = compararSemanas(eventos.filter(e => e.event_type === 'page_view'));
+  const comparacion = textoComparacion(visitas);
+  const masAbiertos = platosMasAbiertos(eventos, 5);
+  const masFotografiados = platosMasFotografiados(posts, account, 5);
 
   const ahora = new Date();
   const fecha = ahora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -106,6 +122,11 @@ async function init() {
 
       <div class="ui-kpis" data-tour="dashboard-stats">
         <div class="ui-card">
+          <div class="ui-eyebrow">Visitas a tu carta · 7 días</div>
+          <div class="ui-kpi-value">${verificado ? visitas.actual : '—'}</div>
+          <div class="ui-kpi-sub${verificado && comparacion.tono ? ` ui-${comparacion.tono}` : ''}">${verificado ? esc(comparacion.texto) : 'Tu carta se activa al verificarte'}</div>
+        </div>
+        <div class="ui-card">
           <div class="ui-eyebrow">Menciones · 7 días</div>
           <div class="ui-kpi-value">${menciones7}</div>
           <div class="ui-kpi-sub">${posts.length} en total</div>
@@ -120,6 +141,23 @@ async function init() {
           <div class="ui-kpi-value">${quieroIr}</div>
           <div class="ui-kpi-sub">veces que han guardado una publicación sobre ti</div>
         </div>` : ''}
+      </div>
+
+      <div class="ui-grid-even">
+        <section class="ui-card" aria-labelledby="abiertos-titulo">
+          <h2 class="ui-h3" id="abiertos-titulo">Lo que más miran en tu carta</h2>
+          <p class="ui-hint" style="margin-top:2px">Platos que abren para ver la foto o la descripción · 30 días</p>
+          ${rankingHtml(masAbiertos, verificado
+            ? 'Todavía nadie ha abierto un plato este mes. Los platos con foto o descripción se pueden abrir para verlos en grande.'
+            : 'Cuando tu carta sea pública, verás aquí qué platos miran más.')}
+        </section>
+        <section class="ui-card" aria-labelledby="fotos-titulo">
+          <h2 class="ui-h3" id="fotos-titulo">Lo que más fotografían tus clientes</h2>
+          <p class="ui-hint" style="margin-top:2px">De las publicaciones que salen en tu carta pública</p>
+          ${rankingHtml(masFotografiados, verificado
+            ? 'Cuando tus clientes publiquen fotos de tus platos, verás aquí cuáles son sus favoritos.'
+            : 'Cuando verifiquemos tu restaurante, verás aquí qué platos fotografían más tus clientes.')}
+        </section>
       </div>
 
       <div class="ui-grid-2">
@@ -197,6 +235,20 @@ function mencionesHtml(lista) {
       </div>
     </div>`;
   }).join('');
+}
+
+// [{ nombre, veces }] → lista ordenada con una barra proporcional al primero.
+function rankingHtml(lista, vacio) {
+  if (!lista.length) return `<p class="ui-small" style="margin-top:var(--s3)">${esc(vacio)}</p>`;
+  const max = lista[0].veces;
+  return `<ol class="ui-rank">${lista.map((x, i) => `
+    <li>
+      <span class="ui-rank-n" aria-hidden="true">${i + 1}</span>
+      <div class="ui-rank-body">
+        <div class="ui-row ui-row-between" style="flex-wrap:nowrap"><span>${esc(x.nombre)}</span><span class="ui-hint">${x.veces} ${x.veces === 1 ? 'vez' : 'veces'}</span></div>
+        <div class="ui-meter" aria-hidden="true"><i style="width:${Math.max(6, Math.round(100 * x.veces / max))}%"></i></div>
+      </div>
+    </li>`).join('')}</ol>`;
 }
 
 function haceCuanto(iso) {

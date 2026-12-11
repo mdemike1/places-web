@@ -59,3 +59,49 @@ test('saludo y nombre de pila', () => {
   assert.equal(nombrePila(''), null);
   assert.equal(nombrePila(null), null);
 });
+
+// ── Visitas y platos ────────────────────────────────────────────────────────
+const { compararSemanas, textoComparacion, platosMasAbiertos, postsDeLaCartaPublica, platosMasFotografiados } = require('../business/panel-inicio.js');
+const DIA = 24 * 60 * 60 * 1000;
+const AHORA = Date.UTC(2026, 11, 8, 12);
+const ev = (dias, hash) => ({ visitor_hash: hash, created_at: new Date(AHORA - dias * DIA).toISOString() });
+
+test('visitas: una por persona y día, esta semana frente a la anterior', () => {
+  const r = compararSemanas([ev(0, 'a'), ev(0, 'a'), ev(1, 'b'), ev(6.9, 'c'), ev(7.1, 'd'), ev(13, 'e'), ev(20, 'f')], AHORA);
+  assert.deepEqual(r, { actual: 3, anterior: 2, diferencia: 1 });
+});
+
+test('texto de la comparación', () => {
+  assert.equal(textoComparacion({ actual: 5, anterior: 2, diferencia: 3 }).texto, '▲ 3 más que la semana anterior');
+  assert.equal(textoComparacion({ actual: 1, anterior: 4, diferencia: -3 }).texto, '▼ 3 menos que la semana anterior');
+  assert.equal(textoComparacion({ actual: 2, anterior: 2, diferencia: 0 }).texto, 'Igual que la semana anterior');
+  assert.equal(textoComparacion({ actual: 0, anterior: 0, diferencia: 0 }).texto, 'Aún sin visitas');
+});
+
+test('platos más abiertos: agrupa mayúsculas y espacios', () => {
+  const e = n => ({ event_type: 'item_expand', metadata: { item_name: n } });
+  const top = platosMasAbiertos([e('Croquetas'), e(' croquetas '), e('Arroz negro'), e(null), { event_type: 'page_view' }], 3);
+  assert.deepEqual(top, [{ nombre: 'Croquetas', veces: 2 }, { nombre: 'Arroz negro', veces: 1 }]);
+});
+
+test('platos fotografiados: solo posts de la carta pública', () => {
+  const p = (dish, perfil, dias) => ({ dish, profiles: perfil, created_at: new Date(AHORA - dias * DIA).toISOString() });
+  const posts = [
+    p('Arroz negro', { is_private: false }, 1),
+    p('Arroz negro', { is_private: null }, 2),     // null = público, como en SQL
+    p('Arroz negro', { is_private: true }, 3),     // privado: no cuenta
+    p('Croquetas', null, 4),                       // perfil no legible: no cuenta
+    p('Croquetas', { username: 'x' }, 5),           // sin el campo: no cuenta
+    p('Bombas', { is_private: false }, 6),
+  ];
+  assert.deepEqual(platosMasFotografiados(posts, { status: 'verified' }, 3), [{ nombre: 'Arroz negro', veces: 2 }, { nombre: 'Bombas', veces: 1 }]);
+  assert.deepEqual(platosMasFotografiados(posts, { status: 'pending' }, 3), []);   // pendiente: su carta no es pública
+});
+
+test('carta pública: como mucho los 60 posts más recientes', () => {
+  const muchos = Array.from({ length: 70 }, (_, i) => ({ dish: i < 10 ? 'Viejo' : 'Nuevo', profiles: { is_private: false },
+    created_at: new Date(AHORA - (70 - i) * DIA).toISOString() }));
+  const visibles = postsDeLaCartaPublica(muchos, { status: 'verified' });
+  assert.equal(visibles.length, 60);
+  assert.ok(visibles.every(x => x.dish === 'Nuevo'));
+});

@@ -94,6 +94,76 @@ function nombrePila(nombreCompleto) {
   return n || null;
 }
 
+// ── Visitas a la carta: esta semana frente a la anterior ─────────────────────
+// eventos: filas de carta_events con event_type 'page_view' { visitor_hash, created_at }.
+// Una visita = una persona en un día: record_carta_event calcula visitor_hash con la
+// fecha del día, así que un mismo hash no se repite de un día a otro.
+const DIA_MS_PANEL = 24 * 60 * 60 * 1000;
+
+function compararSemanas(eventos, ahoraMs) {
+  const ahora = ahoraMs ?? Date.now();
+  const actual = new Set(), anterior = new Set();
+  for (const e of eventos || []) {
+    const t = new Date(e.created_at).getTime();
+    const hace = ahora - t;
+    if (hace < 0) continue;
+    if (hace < 7 * DIA_MS_PANEL) actual.add(e.visitor_hash);
+    else if (hace < 14 * DIA_MS_PANEL) anterior.add(e.visitor_hash);
+  }
+  return { actual: actual.size, anterior: anterior.size, diferencia: actual.size - anterior.size };
+}
+
+/** "▲ 12 más que la semana anterior", "▼ 3 menos…", "Igual que…" */
+function textoComparacion({ actual, anterior, diferencia }) {
+  if (actual === 0 && anterior === 0) return { texto: 'Aún sin visitas', tono: null };
+  if (diferencia > 0) return { texto: `▲ ${diferencia} más que la semana anterior`, tono: 'up' };
+  if (diferencia < 0) return { texto: `▼ ${-diferencia} menos que la semana anterior`, tono: 'down' };
+  return { texto: 'Igual que la semana anterior', tono: null };
+}
+
+// ── Platos ──────────────────────────────────────────────────────────────────
+// Agrupa sin distinguir mayúsculas ni espacios de sobra, y enseña el nombre tal
+// como se escribió la primera vez. Devuelve [{ nombre, veces }] de más a menos.
+function contarNombres(nombres, n) {
+  const mapa = new Map();
+  for (const bruto of nombres) {
+    const nombre = String(bruto ?? '').trim().replace(/\s+/g, ' ');
+    if (!nombre) continue;
+    const clave = nombre.toLocaleLowerCase('es');
+    const prev = mapa.get(clave);
+    if (prev) prev.veces++; else mapa.set(clave, { nombre, veces: 1 });
+  }
+  return [...mapa.values()].sort((a, b) => b.veces - a.veces || a.nombre.localeCompare(b.nombre, 'es')).slice(0, n ?? 3);
+}
+
+/** Platos que más se abren en la carta pública (eventos 'item_expand'). */
+function platosMasAbiertos(eventos, n) {
+  return contarNombres((eventos || []).filter(e => e.event_type === 'item_expand').map(e => e.metadata?.item_name), n);
+}
+
+// Los posts que ya salen en la carta pública del restaurante, con las mismas
+// condiciones que la función public_restaurant_posts: restaurante verificado,
+// autor con perfil no privado y los 60 más recientes (el radio de 50 m ya lo
+// aplica fetchRestaurantPosts). Si el perfil no se puede leer, el post no cuenta.
+const POSTS_CARTA_PUBLICA_MAX = 60;
+function postsDeLaCartaPublica(posts, account) {
+  if (!account || account.status !== 'verified') return [];
+  return (posts || [])
+    // Igual que coalesce(is_private, false) en SQL: null cuenta como público.
+    .filter(p => p.profiles && 'is_private' in p.profiles && p.profiles.is_private !== true)
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    .slice(0, POSTS_CARTA_PUBLICA_MAX);
+}
+
+/** Platos que más fotografían los clientes (posts.dish), solo de esos posts. */
+function platosMasFotografiados(posts, account, n) {
+  return contarNombres(postsDeLaCartaPublica(posts, account).map(p => p.dish), n);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { siguienteTarea, listaComprobacion, saludo, nombrePila, PLATOS_CARTA_COMPLETA };
+  module.exports = {
+    siguienteTarea, listaComprobacion, saludo, nombrePila, PLATOS_CARTA_COMPLETA,
+    compararSemanas, textoComparacion, contarNombres, platosMasAbiertos,
+    postsDeLaCartaPublica, platosMasFotografiados,
+  };
 }
