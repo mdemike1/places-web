@@ -41,6 +41,22 @@ function wasVerificacionSkipped(businessId) {
   try { return localStorage.getItem(verificacionSkipKey(businessId)) === '1'; } catch (e) { return false; }
 }
 
+// Marca de "ya pasó por el paso Tu restaurante", también en este navegador. Como
+// la descripción y las fotos son opcionales, sin ella no habría forma de distinguir
+// a quien acaba de registrarse (le toca la bienvenida) de quien ya guardó ese paso
+// sin rellenarlas: la bienvenida le volvería a salir en bucle.
+function perfilOnboardingKey(businessId) {
+  return `yumlist_onboarding_perfil_${businessId}`;
+}
+
+function markPerfilOnboardingDone(businessId) {
+  try { localStorage.setItem(perfilOnboardingKey(businessId), '1'); } catch (e) { /* modo privado, etc. */ }
+}
+
+function wasPerfilOnboardingDone(businessId) {
+  try { return localStorage.getItem(perfilOnboardingKey(businessId)) === '1'; } catch (e) { return false; }
+}
+
 // Monta la barra superior y activa el layout de ancho completo (ver business.css,
 // body.onboarding-mode). Sustituye a buildSidebar() para las páginas en modo
 // onboarding — mount debe ser el mismo #sidebar-mount que ya usan.

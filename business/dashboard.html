@@ -42,6 +42,17 @@ async function init() {
        </div>`
     : '';
 
+  // Sin descripción ni fotos se puede terminar el onboarding (no son obligatorias):
+  // aquí se recuerda lo que falte.
+  const hasPhotos = Array.isArray(account.photos) && account.photos.length > 0;
+  const hasDescription = !!(account.description && account.description.trim());
+  const faltan = [!hasDescription && 'una descripción', !hasPhotos && 'fotos'].filter(Boolean);
+  const photosBanner = faltan.length === 0 ? '' :
+    `<div class="alert alert-info" style="margin-bottom:24px">
+        <strong>Tu restaurante todavía no tiene ${faltan.join(' ni ')}.</strong> Es lo primero que ve alguien que no te conoce, en tu perfil y en tu carta.
+        <a href="/business/perfil${hasDescription ? '#fotos' : ''}" class="auth-link" style="margin-left:8px">Completar mi perfil →</a>
+     </div>`;
+
   // Fetch posts
   const posts   = await fetchRestaurantPosts(account);
   const now     = new Date();
@@ -116,6 +127,7 @@ async function init() {
 
   content.innerHTML = `
     ${pendingBanner}
+    ${photosBanner}
     <div class="page-header" data-tour="dashboard-intro">
       <div class="page-label">Panel principal</div>
       <h1 class="page-title">${esc(account?.restaurant_name ?? 'Tu restaurante')}</h1>
