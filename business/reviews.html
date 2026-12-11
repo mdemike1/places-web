@@ -42,10 +42,10 @@ async function init() {
   let responsesMap = {};
   if (posts.length > 0) {
     const postIds = posts.map(p => p.id);
-    const { data: responses } = await sb
+    const responses = datosOError(await sb
       .from('business_review_responses')
       .select('*')
-      .in('post_id', postIds);
+      .in('post_id', postIds), 'las respuestas');
     (responses ?? []).forEach(r => { responsesMap[r.post_id] = r; });
   }
 
@@ -186,7 +186,7 @@ async function submitResponse(postId, businessId) {
   card.appendChild(responseDiv);
 }
 
-init();
+ejecutarPagina(init);
 </script>
 </body>
 </html>

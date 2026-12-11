@@ -141,13 +141,13 @@
   // presentar siempre el formulario en blanco — evita que alguien suba el
   // mismo documento varias veces por no saber si la primera vez llegó.
   async function renderExistingState() {
-    const { data: existing } = await sb
+    const existing = datosOError(await sb
       .from('business_verification_docs')
       .select('status, created_at, admin_note')
       .eq('business_id', businessId)
       .order('created_at', { ascending: false })
       .limit(1)
-      .maybeSingle();
+      .maybeSingle(), 'tu verificación');
 
     if (!existing) return; // nada enviado todavía — formulario normal
 
@@ -274,7 +274,7 @@
 
   }
 
-  init();
+  ejecutarPagina(init, 'upload-section');
 </script>
 </body>
 </html>

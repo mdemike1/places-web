@@ -24,3 +24,24 @@ test('la descripción y las fotos no aparecen en la regla', () => {
   // Si alguien vuelve a añadirlas a la condición, este test lo recuerda.
   assert.equal(onboardingCompleto({ tieneNombre: true, tieneDireccion: true, hasMenuItem: true, hasLocalData: false, hasPhotos: false }), true);
 });
+
+// ── Errores de carga ────────────────────────────────────────────────────────
+const { datosOError, ErrorDeCarga, esSesionCaducada } = require('../business/business-auth.js');
+
+test('datosOError devuelve los datos si no hay error', () => {
+  assert.deepEqual(datosOError({ data: [1, 2], error: null }, 'x'), [1, 2]);
+});
+
+test('datosOError lanza ErrorDeCarga en vez de devolver vacío', () => {
+  const consola = console.error; console.error = () => {};
+  try {
+    assert.throws(() => datosOError({ data: null, error: { message: 'internal error' }, status: 500 }, 'menciones'), ErrorDeCarga);
+  } finally { console.error = consola; }
+});
+
+test('reconoce una sesión caducada', () => {
+  assert.equal(esSesionCaducada({ message: 'JWT expired' }), true);
+  assert.equal(esSesionCaducada({ code: 'PGRST301' }), true);
+  assert.equal(esSesionCaducada({ message: 'x' }, 401), true);
+  assert.equal(esSesionCaducada({ message: 'internal error' }, 500), false);
+});
