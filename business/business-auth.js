@@ -560,6 +560,28 @@ function traducirError(error, generico) {
   return generico ?? 'Algo ha fallado. Inténtalo de nuevo en un momento.';
 }
 
+// ── Barra de guardar (ui-savebar) ─────────────────────────────────────────────
+// Marca la página para que el "?" de la guía suba por encima de la barra en el móvil,
+// y mantiene su alto en --savebar-h: con un mensaje de error la barra crece.
+function vigilarBarraGuardar(barra) {
+  if (!barra) return;
+  document.body.classList.add('has-savebar');
+  const medir = () => document.body.style.setProperty('--savebar-h', barra.offsetHeight + 'px');
+  medir();
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(medir).observe(barra);
+}
+
+// Mensaje junto al botón de guardar. Los errores se quedan hasta el siguiente intento;
+// "Guardado" se va solo a los 4 s. El texto se escapa aquí: nunca se pasa HTML.
+function mensajeGuardar(el, texto, tipo) {
+  if (!el) return;
+  clearTimeout(el._temporizador);
+  el.className = 'ui-msg' + (tipo ? ` ui-msg-${tipo}` : '');
+  el.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
+  el.innerHTML = Array.isArray(texto) ? texto.map(esc).join('<br>') : esc(texto || '');
+  if (tipo === 'ok') el._temporizador = setTimeout(() => { el.textContent = ''; }, 4000);
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function esc(s) {

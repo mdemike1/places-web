@@ -1200,6 +1200,81 @@ textarea.form-input { resize: vertical; min-height: 90px; }
   .ui-kpis > :first-child:nth-last-child(2n+1) { grid-column: 1 / -1; }
 }
 
+/* Botones: variantes */
+.ui-btn-quiet { background: transparent; border-color: transparent; color: var(--text-2); padding: 0 var(--s3); }
+.ui-btn-quiet:hover { background: var(--surface-2); border-color: transparent; color: var(--text); }
+.ui-btn:disabled { opacity: .45; cursor: not-allowed; }
+.ui-btn:focus-visible, .ui-fold > summary:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+
+/* Campos de formulario. 16 px: con menos, Safari de iPhone amplía la pantalla al tocar. */
+.ui-field { margin-bottom: var(--s5); }
+.ui-field:last-child { margin-bottom: 0; }
+.ui-label { display: block; font-size: var(--fs-sm); font-weight: 500; color: var(--text); margin-bottom: var(--s2); }
+.ui-input {
+  width: 100%; min-height: var(--tap); padding: 10px 14px;
+  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  color: var(--text); font: 400 var(--fs-md) var(--sans); outline: none;
+  transition: border-color .18s, box-shadow .18s;
+}
+.ui-input::placeholder { color: var(--text-3); }
+.ui-input:hover { border-color: #4A443E; }
+.ui-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ui-input[readonly] { background: transparent; color: var(--text-2); }
+.ui-input.error, .ui-input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+textarea.ui-input { min-height: 104px; resize: vertical; line-height: 1.5; padding-top: 12px; }
+.ui-help { font-size: var(--fs-xs); color: var(--text-3); line-height: 1.5; margin-top: var(--s2); }
+.ui-help a { color: var(--accent-hover); }
+
+/* Bloque plegable: título y una línea de resumen; dentro, los campos. */
+.ui-fold { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-lg); scroll-margin-top: var(--s4); }
+.ui-fold + .ui-fold { margin-top: var(--s3); }
+.ui-fold > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--s3);
+  min-height: 64px; padding: var(--s3) var(--s5); border-radius: var(--r-lg);
+}
+.ui-fold > summary::-webkit-details-marker { display: none; }
+.ui-fold > summary::after {
+  content: ''; flex-shrink: 0; width: 9px; height: 9px; margin-left: auto;
+  border-right: 1.5px solid var(--text-3); border-bottom: 1.5px solid var(--text-3);
+  transform: translateY(-3px) rotate(45deg); transition: transform .18s;
+}
+.ui-fold[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.ui-fold-head { min-width: 0; flex: 1; }
+.ui-fold-title { display: block; font-size: var(--fs-md); font-weight: 500; color: var(--text); }
+.ui-fold-sum { display: block; font-size: var(--fs-sm); color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-fold-sum.ui-falta { color: var(--warn); }
+.ui-fold[open] .ui-fold-sum { display: none; }
+.ui-fold-body { padding: var(--s2) var(--s5) var(--s5); }
+
+/* Barra de guardar: siempre a la vista al final del formulario. El mensaje (error o
+   "guardado") sale junto al botón y no desaparece solo si es un error. */
+.ui-savebar {
+  position: sticky; bottom: var(--s3); z-index: 70; margin-top: var(--s5);
+  display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap;
+  padding: var(--s3) var(--s3) var(--s3) var(--s5);
+  background: rgba(23,21,19,.96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-1);
+}
+.ui-savebar .ui-btn-primary { margin-left: auto; min-width: 168px; }
+.ui-msg { flex: 1 1 200px; min-width: 0; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.45; }
+.ui-msg:empty { display: none; }
+.ui-msg-error { color: var(--danger); }
+.ui-msg-ok    { color: var(--ok); }
+@media (max-width: 900px) {
+  /* Encima de la barra de navegación inferior (62 px) */
+  .ui-savebar { bottom: calc(62px + 8px + env(safe-area-inset-bottom)); padding: var(--s3); }
+  .ui-savebar .ui-btn-primary { flex: 1 1 100%; order: 2; }
+  .ui-msg { flex-basis: 100%; order: 1; padding: 0 var(--s1); }
+  body.onboarding-mode .ui-savebar { bottom: calc(8px + env(safe-area-inset-bottom)); }
+  /* El "?" de la guía no debe tapar la barra de guardar: sube por encima de ella
+     (--savebar-h lo mantiene al día vigilarBarraGuardar, en business-auth.js). */
+  body.has-savebar .tour-relaunch-btn { bottom: calc(62px + 8px + var(--savebar-h, 72px) + 10px + env(safe-area-inset-bottom)); }
+  body.onboarding-mode.has-savebar .tour-relaunch-btn { bottom: calc(8px + var(--savebar-h, 72px) + 10px + env(safe-area-inset-bottom)); }
+  .ui-fold { scroll-margin-top: 76px; }   /* debajo de la cabecera fija del móvil */
+  .ui-fold > summary { padding: var(--s3) var(--s4); }
+  .ui-fold-body { padding: var(--s2) var(--s4) var(--s4); }
+}
+
 /* ─── Accesibilidad: movimiento reducido ─────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
