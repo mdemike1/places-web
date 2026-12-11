@@ -663,6 +663,13 @@ textarea.form-input { resize: vertical; min-height: 90px; }
 .plan-feature.highlight { color: rgba(245,240,232,.85); font-weight: 400; }
 .plan-feature.highlight::before { content: '+'; color: var(--ember); }
 
+.plans-soon { margin-top: 28px; padding: 22px 26px; border: 1px dashed rgba(245,240,232,.16); border-radius: var(--r-lg); max-width: 640px; }
+.plans-soon-title { font-family: var(--serif); font-size: 21px; margin-bottom: 4px; }
+.plans-soon-sub { font-size: 13px; color: rgba(245,240,232,.6); margin-bottom: 12px; }
+.plans-soon ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.plans-soon li { font-size: 14px; color: rgba(245,240,232,.75); }
+.plans-soon li::before { content: '· '; color: var(--ember); }
+
 /* ─── Analytics ──────────────────────────────────────── */
 .analytics-section {
   background: var(--card-bg);
