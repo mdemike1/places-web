@@ -38,16 +38,19 @@
 
     <form id="registro-form" novalidate>
 
-      <!-- Acceso -->
-      <div class="form-group">
-        <label class="form-label" for="email">Email de acceso</label>
-        <input class="form-input" type="email" id="email" placeholder="restaurante@email.com" required autocomplete="email">
+      <!-- Acceso (se oculta si ya hay sesión: solo faltan los datos del restaurante) -->
+      <div id="acceso-campos">
+        <div class="form-group">
+          <label class="form-label" for="email">Email de acceso</label>
+          <input class="form-input" type="email" id="email" placeholder="restaurante@email.com" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Contraseña</label>
+          <input class="form-input" type="password" id="password" placeholder="Mínimo 8 caracteres" required autocomplete="new-password">
+          <div class="form-hint">Mínimo 8 caracteres</div>
+        </div>
       </div>
-      <div class="form-group">
-        <label class="form-label" for="password">Contraseña</label>
-        <input class="form-input" type="password" id="password" placeholder="Mínimo 8 caracteres" required autocomplete="new-password">
-        <div class="form-hint">Mínimo 8 caracteres</div>
-      </div>
+      <div id="acceso-sesion" class="alert alert-info" hidden></div>
 
       <div style="height:8px"></div>
 
@@ -101,15 +104,53 @@
   // otherwise stay here, this is exactly where a session-without-account
   // (e.g. bounced from the panel guard) is supposed to land. Admins are the
   // one exception: they never belong on a registration form.
-  sb.auth.getSession().then(async ({ data: { session } }) => {
+  //
+  // Sesión sin restaurante (alta a medias: se creó el usuario pero no se guardaron
+  // los datos del local): no se vuelven a pedir email ni contraseña — llamar otra vez
+  // a signUp fallaría con "Ya existe una cuenta" y no habría forma de terminar.
+  let sesionActual = null;
+  const sesionLista = sb.auth.getSession().then(async ({ data: { session } }) => {
     if (!session) return;
     if (await isAdminUser(session.user.id)) {
       window.location.replace('/business/admin');
       return;
     }
     const account = await getBusinessAccount(session.user.id);
-    if (account) window.location.replace('/business/dashboard');
-  });
+    if (account) { window.location.replace('/business/onboarding'); return; }
+    sesionActual = session;
+    document.getElementById('acceso-campos').hidden = true;
+    const aviso = document.getElementById('acceso-sesion');
+    aviso.innerHTML = `Has entrado como <strong>${esc(session.user.email ?? '')}</strong>. Solo faltan los datos de tu restaurante.
+      <button type="button" class="auth-link" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit" onclick="doSignOut()">¿No eres tú? Cerrar sesión</button>`;
+    aviso.hidden = false;
+    // Un solo aviso: el de "sin restaurante" (motivo=sin-cuenta) ya lo dice este.
+    document.querySelectorAll('#alert-container .alert-warning').forEach(el => { if (!el.querySelector('a')) el.remove(); });
+    document.getElementById('submit-btn').textContent = 'Guardar y continuar';
+    document.querySelector('.auth-footer').hidden = true;
+  }).catch(e => console.warn('[registro] sesión:', e));
+
+  // Borrador del formulario (sin email ni contraseña), para no volver a escribirlo
+  // todo si el alta se queda a medias: p. ej. con la confirmación de email activada,
+  // el restaurante se guarda al volver a entrar tras confirmar. 7 días y se borra al
+  // terminar el alta.
+  const BORRADOR_KEY = 'yumlist_registro_borrador';
+  const BORRADOR_CAMPOS = ['nombre', 'cif', 'telefono', 'titular', 'ciudad', 'direccion'];
+  function guardarBorrador() {
+    const datos = { at: Date.now() };
+    BORRADOR_CAMPOS.forEach(id => { datos[id] = document.getElementById(id).value.trim(); });
+    try { localStorage.setItem(BORRADOR_KEY, JSON.stringify(datos)); } catch (_) {}
+  }
+  function borrarBorrador() { try { localStorage.removeItem(BORRADOR_KEY); } catch (_) {} }
+  (function cargarBorrador() {
+    try {
+      const datos = JSON.parse(localStorage.getItem(BORRADOR_KEY) || 'null');
+      if (!datos || Date.now() - datos.at > 7 * 24 * 60 * 60 * 1000) { borrarBorrador(); return; }
+      BORRADOR_CAMPOS.forEach(id => {
+        const el = document.getElementById(id);
+        if (datos[id] && !el.value) el.value = datos[id];
+      });
+    } catch (_) {}
+  })();
 
   // Contextual message when arriving here because the panel guard found no
   // business_accounts row for an otherwise-valid session.
@@ -221,79 +262,20 @@
     if (document.getElementById('direccion').value.trim()) runGeocode();
   });
 
-  // Form submit
-  document.getElementById('registro-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const alerts = document.getElementById('alert-container');
-    const btn    = document.getElementById('submit-btn');
-    await placeReady;               // que claimed_place_id no vaya vacío por enviar muy rápido
-    alerts.innerHTML = '';
+  // Validación del CIF (la misma regla que había; se amplía a NIF/NIE en otra rama).
+  function errorDocumentoFiscal(valor) {
+    return /^[ABCDEFGHJKLMNPQRSUVW]\d{7}[0-9A-J]$/i.test(String(valor).trim()) ? null : 'El CIF no tiene un formato válido. Ejemplo: B12345678';
+  }
+  function normalizarDocumentoFiscal(valor) { return String(valor).trim(); }
 
-    const email    = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-    const nombre   = document.getElementById('nombre').value.trim();
-    const cif      = document.getElementById('cif').value.trim();
-    const titular  = document.getElementById('titular').value.trim();
-    const telefono = document.getElementById('telefono').value.trim();
-    const ciudad   = document.getElementById('ciudad').value.trim();
-    const direccion = document.getElementById('direccion').value.trim();
-    const lat      = parseFloat(document.getElementById('lat').value) || null;
-    const lng      = parseFloat(document.getElementById('lng').value) || null;
-
-    // Validation
-    if (!email || !password || !nombre || !cif || !titular || !telefono || !ciudad || !direccion) {
-      alerts.innerHTML = '<div class="alert alert-error">Por favor rellena todos los campos obligatorios.</div>';
-      return;
-    }
-    if (password.length < 8) {
-      alerts.innerHTML = '<div class="alert alert-error">La contraseña debe tener al menos 8 caracteres.</div>';
-      return;
-    }
-    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRe.test(email)) {
-      alerts.innerHTML = '<div class="alert alert-error">El email no tiene un formato válido.</div>';
-      return;
-    }
-    if (!/^[ABCDEFGHJKLMNPQRSUVW]\d{7}[0-9A-J]$/i.test(cif.trim())) {
-      alerts.innerHTML = '<div class="alert alert-error">El CIF no tiene un formato válido. Ejemplo: B12345678</div>';
-      return;
-    }
-
-    btn.textContent = '...';
-    btn.disabled    = true;
-
-    // 1. Create auth user
-    const { data: authData, error: authError } = await sb.auth.signUp({ email, password });
-
-    if (authError) {
-      alerts.innerHTML = `<div class="alert alert-error">${esc(traducirError(authError, 'No hemos podido crear la cuenta. Inténtalo de nuevo.'))}</div>`;
-      btn.textContent = 'Crear cuenta';
-      btn.disabled    = false;
-      return;
-    }
-
-    const userId = authData.user?.id;
-    if (!userId) {
-      alerts.innerHTML = '<div class="alert alert-error">No se pudo crear el usuario. Inténtalo de nuevo.</div>';
-      btn.textContent = 'Crear cuenta';
-      btn.disabled    = false;
-      return;
-    }
-
-    // 2. Insert business account
-    // We use a direct fetch() instead of sb.from().insert() to explicitly control
-    // the Authorization header. When email confirmation is enabled in Supabase,
-    // signUp() returns session=null and the SDK client has no active JWT — causing
-    // the insert to run as 'anon' and fail RLS. By passing the user's access_token
-    // directly (when available) we ensure the insert is always authenticated.
-    const userSession  = authData.session;
-    const accessToken  = userSession?.access_token ?? SUPABASE_KEY;
-    const sessionAvail = !!userSession;
-
-
-    let insertedId = null;
+  // ── Guardar el restaurante ──────────────────────────────────────────────
+  // fetch() directo y no sb.from().insert() para fijar el Authorization con el
+  // token del usuario recién autenticado (justo después de signUp/signIn el cliente
+  // puede no tenerlo todavía). Devuelve { ok, id } — nunca lanza.
+  async function insertarNegocio(accessToken, userId, email) {
+    const val = id => document.getElementById(id).value.trim();
     try {
-      const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/business_accounts`, {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/business_accounts`, {
         method: 'POST',
         headers: {
           'Content-Type':  'application/json',
@@ -304,68 +286,150 @@
         body: JSON.stringify({
           id:                 userId,
           email:              email,
-          restaurant_name:    nombre,
-          cif:                cif,
-          owner_name:         titular,
-          phone:              telefono,
-          city:               geocodedCity || ciudad,
-          address:            direccion,
+          restaurant_name:    val('nombre'),
+          cif:                normalizarDocumentoFiscal(val('cif')),
+          owner_name:         val('titular'),
+          phone:              val('telefono'),
+          city:               geocodedCity || val('ciudad'),
+          address:            val('direccion'),
           address_components: geocodedAddressComponents,
-          lat:                lat,
-          lng:                lng,
+          lat:                parseFloat(document.getElementById('lat').value) || null,
+          lng:                parseFloat(document.getElementById('lng').value) || null,
           claimed_place_id:   claimedPlaceId,
           status:             'pending',
           plan:               'free'
         })
       });
-
-      const insertBody = await insertRes.json();
-
-      if (!insertRes.ok) {
-        // El diagnóstico (código, mensaje de PostgREST y si había sesión, que
-        // distingue el fallo de RLS por confirmación de email activada) va a la
-        // consola. Antes se pintaba en pantalla, incluida una sentencia
-        // CREATE POLICY: instrucciones de desarrollador delante del hostelero.
-        const errMsg  = insertBody?.message ?? insertBody?.error_description ?? insertBody?.error ?? JSON.stringify(insertBody);
-        const errCode = insertBody?.code    ?? insertRes.status;
-        console.error('[registro] insert business_accounts falló:', { errCode, errMsg, sessionAvail });
-
-        alerts.innerHTML = `<div class="alert alert-error">
-          Hemos creado tu cuenta, pero no hemos podido guardar los datos de tu restaurante.
-          Entra con tu email y contraseña para terminar el registro.
-          Si vuelve a fallar, escríbenos a <a href="mailto:hola@yumlist.app" class="auth-link">hola@yumlist.app</a> y lo resolvemos nosotros.
-        </div>`;
-        btn.textContent = 'Intentar de nuevo';
-        btn.disabled    = false;
-        return;
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        // El diagnóstico va a la consola; en pantalla, un mensaje para el hostelero.
+        console.error('[registro] insert business_accounts falló:', { code: body?.code ?? res.status, message: body?.message });
+        return { ok: false };
       }
+      const row = Array.isArray(body) ? body[0] : body;
+      return { ok: true, id: row?.id ?? null };
+    } catch (e) {
+      console.error('[registro] Network error during insert:', e);
+      return { ok: false, red: true };
+    }
+  }
 
-      // Success — extract the inserted row's id
-      const row = Array.isArray(insertBody) ? insertBody[0] : insertBody;
-      insertedId = row?.id ?? null;
+  async function terminarAlta(session) {
+    const r = await insertarNegocio(session.access_token, session.user.id, session.user.email);
+    if (!r.ok) return r;
+    await sb.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+    if (r.id) sessionStorage.setItem('biz_id', r.id);
+    borrarBorrador();
+    try { localStorage.removeItem(PLACE_KEY); } catch (_) {}
+    window.location.replace('/business/onboarding');
+    return r;
+  }
 
-    } catch (fetchErr) {
-      console.error('[registro] Network error during insert:', fetchErr);
-      alerts.innerHTML = `<div class="alert alert-error">${esc(traducirError(fetchErr, 'No hemos podido conectar al guardar los datos. Revisa tu conexión y vuelve a intentarlo.'))}</div>`;
-      btn.textContent = 'Intentar de nuevo';
-      btn.disabled    = false;
+  // ¿signUp dice que el email ya existe? Con la confirmación de email desactivada
+  // Supabase devuelve un error; con ella activada, devuelve un usuario sin
+  // identidades (para no revelar qué emails están registrados).
+  function emailYaRegistrado(authError, authData) {
+    if (authError) return /already (been )?registered|user_already_exists/i.test(authError.message ?? '') || authError.code === 'user_already_exists';
+    return !!authData?.user && Array.isArray(authData.user.identities) && authData.user.identities.length === 0;
+  }
+
+  function mostrarError(html) {
+    document.getElementById('alert-container').innerHTML = `<div class="alert alert-error">${html}</div>`;
+    document.getElementById('alert-container').scrollIntoView({ block: 'center' });
+  }
+
+  document.getElementById('registro-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const alerts = document.getElementById('alert-container');
+    const btn    = document.getElementById('submit-btn');
+    await Promise.all([placeReady, sesionLista]);   // que claimed_place_id y la sesión estén listos
+    alerts.innerHTML = '';
+
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const campos   = ['nombre', 'cif', 'titular', 'telefono', 'ciudad', 'direccion'].map(id => document.getElementById(id).value.trim());
+
+    // Validación
+    if (campos.some(v => !v) || (!sesionActual && (!email || !password))) {
+      mostrarError('Por favor rellena todos los campos.');
+      return;
+    }
+    if (!sesionActual) {
+      if (password.length < 8) { mostrarError('La contraseña debe tener al menos 8 caracteres.'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { mostrarError('El email no tiene un formato válido.'); return; }
+    }
+    const docError = errorDocumentoFiscal(document.getElementById('cif').value);
+    if (docError) {
+      mostrarError(esc(docError));
+      document.getElementById('cif').classList.add('error');
+      return;
+    }
+    document.getElementById('cif').classList.remove('error');
+
+    btn.textContent = sesionActual ? 'Guardando…' : 'Creando tu cuenta…';
+    btn.disabled    = true;
+    const reactivar = (texto) => { btn.textContent = texto || (sesionActual ? 'Guardar y continuar' : 'Crear cuenta'); btn.disabled = false; };
+    const FALLO_GUARDAR = `No hemos podido guardar los datos de tu restaurante. Vuelve a pulsar el botón en un momento.
+      Si sigue fallando, escríbenos a <a href="mailto:hola@yumlist.app" class="auth-link">hola@yumlist.app</a> y lo resolvemos nosotros.`;
+
+    guardarBorrador();
+
+    // 1. Ya hay sesión (alta a medias): solo falta guardar el restaurante.
+    if (sesionActual) {
+      const r = await terminarAlta(sesionActual);
+      if (!r.ok) { mostrarError(FALLO_GUARDAR); reactivar('Intentar de nuevo'); }
       return;
     }
 
-    // 3. If signUp returned a session, make sure the SDK client uses it
-    //    so that the user is authenticated in subsequent pages without having to log in.
-    if (userSession) {
-      await sb.auth.setSession({
-        access_token:  userSession.access_token,
-        refresh_token: userSession.refresh_token
-      });
+    // 2. Cuenta nueva.
+    const { data: authData, error: authError } = await sb.auth.signUp({ email, password });
+
+    // 3. El email ya tiene cuenta: se entra con esa contraseña y se sigue donde se dejó.
+    if (emailYaRegistrado(authError, authData)) {
+      const { data: login, error: loginError } = await sb.auth.signInWithPassword({ email, password });
+      if (loginError || !login?.session) {
+        mostrarError(`Ya existe una cuenta con ese email, pero la contraseña no coincide.
+          <a href="/business/login" class="auth-link">Entra con tu contraseña</a> o recupérala desde allí.`);
+        reactivar();
+        return;
+      }
+      if (await getBusinessAccount(login.session.user.id)) {
+        // Ya tenía restaurante: a seguir con el onboarding donde lo dejó (o al panel).
+        borrarBorrador();
+        window.location.replace('/business/onboarding');
+        return;
+      }
+      const r = await terminarAlta(login.session);
+      if (!r.ok) { mostrarError(FALLO_GUARDAR); reactivar('Intentar de nuevo'); }
+      return;
     }
 
-    // Store business_id for verificacion.html (fallback when session is delayed)
-    if (insertedId) sessionStorage.setItem('biz_id', insertedId);
+    if (authError) {
+      mostrarError(esc(traducirError(authError, 'No hemos podido crear la cuenta. Inténtalo de nuevo.')));
+      reactivar();
+      return;
+    }
 
-    try { localStorage.removeItem(PLACE_KEY); } catch (_) {}
-    window.location.replace('/business/onboarding');
+    // 4. Confirmación de email activada: no hay sesión todavía. El restaurante se
+    //    guarda cuando vuelva a entrar (llega aquí con ?motivo=sin-cuenta y el
+    //    formulario relleno con el borrador).
+    if (!authData.session) {
+      alerts.innerHTML = `<div class="alert alert-success">
+        Te hemos enviado un correo a <strong>${esc(email)}</strong>. Pulsa el enlace para confirmar tu email y después
+        <a href="/business/login" class="auth-link">entra</a>: tendrás los datos de tu restaurante ya rellenos.
+      </div>`;
+      alerts.scrollIntoView({ block: 'center' });
+      btn.textContent = 'Revisa tu correo';
+      return;
+    }
+
+    const r = await terminarAlta(authData.session);
+    if (!r.ok) {
+      // El usuario ya existe y tiene sesión: el siguiente intento entra por el caso 1.
+      sesionActual = authData.session;
+      mostrarError(FALLO_GUARDAR);
+      reactivar('Intentar de nuevo');
+    }
   });
 
 </script>

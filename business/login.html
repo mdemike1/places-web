@@ -62,7 +62,8 @@
       return;
     }
     const account = await getBusinessAccount(userId);
-    window.location.replace(account ? '/business/dashboard' : '/business/registro');
+    // Sin restaurante (alta a medias): registro con el aviso y sin volver a pedir email ni contraseña.
+    window.location.replace(account ? '/business/dashboard' : '/business/registro?motivo=sin-cuenta');
   }
 
   // Redirect if already logged in.
