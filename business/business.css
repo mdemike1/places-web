@@ -338,7 +338,7 @@ body.onboarding-mode .main-content { margin-left: 0; max-width: 720px; margin-in
   border-radius: var(--r-sm);
   color: var(--cream);
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: 16px;   /* mínimo: con menos, Safari de iPhone amplía la pantalla al tocar el campo */
   font-weight: 300;
   outline: none;
   transition: border-color .2s, box-shadow .2s, background .2s;
@@ -836,8 +836,18 @@ textarea.form-input { resize: vertical; min-height: 90px; }
 }
 .tour-relaunch-btn:hover { background: rgba(245,240,232,.12); color: var(--cream); }
 
+/* Más específico que [data-tooltip] { position: relative } (más abajo), que con la
+   misma especificidad y por ir después anulaba el position: fixed: el botón acababa
+   al final de la página, medio fuera de la pantalla. */
+.tour-relaunch-btn[data-tooltip] { position: fixed; }
+/* Arriba a la derecha, el globo se abre hacia abajo (hacia arriba se saldría). */
+.tour-relaunch-btn[data-tooltip]:hover::after { bottom: auto; top: calc(100% + 8px); left: auto; right: 0; transform: none; }
+
 @media (max-width: 900px) {
-  .tour-relaunch-btn { top: 14px; right: 14px; }
+  /* En móvil, arriba a la derecha está el menú "Más" de la cabecera: el botón va
+     abajo a la derecha, justo encima de la barra de navegación. */
+  .tour-relaunch-btn { top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); right: 14px; width: 44px; height: 44px; background: rgba(30,27,24,.92); }
+  .tour-relaunch-btn[data-tooltip]:hover::after { display: none; }
 }
 
 /* ─── Admin ──────────────────────────────────────────── */
