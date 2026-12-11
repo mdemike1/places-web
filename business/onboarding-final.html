@@ -12,18 +12,16 @@
 <style>
   .auth-card { max-width: 560px; }
   .auth-page { align-items: flex-start; padding-top: 56px; padding-bottom: 64px; }
-  .final-body p { margin-bottom: 16px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .final-body p { margin-bottom: var(--s4); color: var(--text-2); font-size: var(--fs-md); line-height: 1.65; }
+  .final-body strong { color: var(--text); font-weight: 500; }
   .final-body p:last-child { margin-bottom: 0; }
 
-  .qr-card {
-    background: var(--card-bg); border: 1px solid var(--line); border-radius: var(--r-md);
-    padding: 20px 22px; margin: 24px 0; display: flex; align-items: center; justify-content: space-between;
-    gap: 16px; flex-wrap: wrap;
-  }
-  .public-link-label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: rgba(245,240,232,.4); margin-bottom: 4px; }
-  .public-link-url { font-family: var(--serif); font-size: 17px; color: var(--cream); word-break: break-all; }
-  .public-link-hint { font-size: 12px; color: rgba(245,240,232,.4); margin-top: 4px; max-width: 380px; line-height: 1.5; }
-  .public-link-actions { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+  .qr-card { margin: var(--s5) 0 var(--s6); display: flex; flex-direction: column; gap: var(--s4); }
+  .public-link-label { font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); margin-bottom: var(--s1); }
+  .public-link-url { font: 400 var(--fs-sm) var(--sans); color: var(--text-2); word-break: break-all; }
+  .public-link-hint { font-size: var(--fs-sm); color: var(--text-2); margin-top: var(--s2); line-height: 1.5; }
+  .public-link-actions { display: flex; gap: var(--s2); flex-wrap: wrap; }
+  .public-link-actions .ui-btn { flex: 1 1 160px; }
 </style>
 </head>
 <body>
@@ -68,14 +66,14 @@ async function init() {
   const docEnviado = verificado ? true : await hasSubmittedVerification(account.id);
 
   const qrTexto = verificado
-    ? `<h1 class="auth-title" style="font-size:26px">Llévalo a imprimir.</h1>
+    ? `<h1 class="auth-title" style="font-size:30px">Llévalo a imprimir.</h1>
        <div class="final-body" style="margin-top:14px">
          <p>Este es tu código QR. Llévalo a imprimir y pégalo en las mesas: tus clientes lo escanean y ven tu carta al momento, sin descargarse nada y sin publicidad.</p>
          <p>Este código no cambia nunca, aunque cambies el nombre del restaurante o modifiques la carta entera. Puedes imprimirlo con tranquilidad.</p>
        </div>`
-    : `<h1 class="auth-title" style="font-size:26px">Tu QR ya está listo.</h1>
+    : `<h1 class="auth-title" style="font-size:30px">Tu QR ya está listo.</h1>
        <div class="final-body" style="margin-top:14px">
-         <p>Ya puedes descargarlo, pero <strong style="color:var(--cream);font-weight:500">funcionará cuando verifiquemos tu restaurante</strong>. Hasta entonces, quien lo escanee verá un aviso de que la carta se activará pronto.</p>
+         <p>Ya puedes descargarlo, pero <strong>funcionará cuando verifiquemos tu restaurante</strong>. Hasta entonces, quien lo escanee verá un aviso de que la carta se activará pronto.</p>
          <p>Te avisaremos por email en cuanto esté verificado: ese es el momento de imprimirlo y ponerlo en las mesas. El código no cambia nunca, aunque cambies el nombre o la carta.</p>
        </div>`;
 
@@ -88,17 +86,17 @@ async function init() {
     <div class="page-label">Tu código QR</div>
     ${qrTexto}
 
-    <div class="qr-card" id="public-link-card"></div>
+    <div class="ui-card qr-card" id="public-link-card"></div>
 
     <div style="height:8px"></div>
-    <h1 class="auth-title" style="font-size:26px">Ya está</h1>
+    <h2 class="auth-title" style="font-size:30px">Ya está</h2>
     <div class="final-body" style="margin-top:14px">
       <p>Tu cuenta está configurada. Desde el panel puedes editar tu carta cuando quieras y ver quién habla de tu restaurante.</p>
       ${verificacionTexto}
       <p>Si te surge cualquier duda, tienes las <a href="/business/ayuda" target="_blank" rel="noopener" class="auth-link">preguntas frecuentes</a> siempre a mano.</p>
     </div>
 
-    <button class="btn-primary" style="margin-top:20px" onclick="location.href='/business/dashboard'">Ir a mi panel</button>
+    <a class="ui-btn ui-btn-primary ui-btn-block" style="margin-top:var(--s5)" href="/business/dashboard">Ir a mi panel</a>
   `;
 
   renderPublicLinkCard('public-link-card', account.id, { verificado }); // qr-shared.js

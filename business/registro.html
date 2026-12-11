@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="business.css">
 <style>
   .auth-card { max-width: 520px; }
+  .registro-fila { gap: var(--s4); }
+  .registro-fila .ui-field { margin-bottom: var(--s5); }
   .auth-page { align-items: flex-start; padding-top: 64px; padding-bottom: 64px; }
 </style>
 </head>
@@ -40,54 +42,55 @@
 
       <!-- Acceso (se oculta si ya hay sesión: solo faltan los datos del restaurante) -->
       <div id="acceso-campos">
-        <div class="form-group">
-          <label class="form-label" for="email">Email de acceso</label>
-          <input class="form-input" type="email" id="email" placeholder="restaurante@email.com" required autocomplete="email">
+        <div class="ui-field">
+          <label class="ui-label" for="email">Email de acceso</label>
+          <input class="ui-input" type="email" id="email" placeholder="restaurante@email.com" required autocomplete="email" inputmode="email" autocapitalize="off">
         </div>
-        <div class="form-group">
-          <label class="form-label" for="password">Contraseña</label>
-          <input class="form-input" type="password" id="password" placeholder="Mínimo 8 caracteres" required autocomplete="new-password">
-          <div class="form-hint">Mínimo 8 caracteres</div>
+        <div class="ui-field">
+          <label class="ui-label" for="password">Contraseña</label>
+          <input class="ui-input" type="password" id="password" required autocomplete="new-password" aria-describedby="password-help">
+          <div class="ui-help" id="password-help">Mínimo 8 caracteres</div>
         </div>
       </div>
       <div id="acceso-sesion" class="alert alert-info" hidden></div>
 
-      <div style="height:8px"></div>
+      <div style="height:var(--s2)"></div>
 
       <!-- Restaurante -->
-      <div class="form-group">
-        <label class="form-label" for="nombre">Nombre del restaurante</label>
-        <input class="form-input" type="text" id="nombre" placeholder="El Rincón de Pepe" required>
+      <div class="ui-field">
+        <label class="ui-label" for="nombre">Nombre del restaurante</label>
+        <input class="ui-input" type="text" id="nombre" placeholder="El Rincón de Pepe" required>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label" for="cif">CIF, NIF o NIE</label>
-          <input class="form-input" type="text" id="cif" placeholder="B12345678" required autocapitalize="characters" autocomplete="off" aria-describedby="cif-hint">
-          <div class="form-hint" id="cif-hint">El CIF de tu empresa o, si eres autónomo, tu NIF (el DNI con la letra).</div>
+      <div class="form-row registro-fila">
+        <div class="ui-field">
+          <label class="ui-label" for="cif">CIF, NIF o NIE</label>
+          <input class="ui-input" type="text" id="cif" placeholder="B12345678" required autocapitalize="characters" autocomplete="off" aria-describedby="cif-hint">
+          <div class="ui-help" id="cif-hint">El CIF de tu empresa o, si eres autónomo, tu NIF (el DNI con la letra).</div>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="telefono">Teléfono de contacto</label>
-          <input class="form-input" type="tel" id="telefono" placeholder="+34 600 000 000" required autocomplete="tel">
+        <div class="ui-field">
+          <label class="ui-label" for="telefono">Teléfono de contacto</label>
+          <input class="ui-input" type="tel" id="telefono" placeholder="+34 600 000 000" required autocomplete="tel">
         </div>
       </div>
-      <div class="form-group">
-        <label class="form-label" for="titular">Nombre completo del titular</label>
-        <input class="form-input" type="text" id="titular" placeholder="Ana García López" required autocomplete="name">
+      <div class="ui-field">
+        <label class="ui-label" for="titular">Nombre completo del titular</label>
+        <input class="ui-input" type="text" id="titular" placeholder="Ana García López" required autocomplete="name">
       </div>
-      <div class="form-group">
-        <label class="form-label" for="ciudad">Ciudad</label>
-        <input class="form-input" type="text" id="ciudad" placeholder="Barcelona" required autocomplete="address-level2">
+      <div class="ui-field">
+        <label class="ui-label" for="ciudad">Ciudad</label>
+        <input class="ui-input" type="text" id="ciudad" placeholder="Barcelona" required autocomplete="address-level2">
       </div>
-      <div class="form-group">
-        <label class="form-label" for="direccion">Dirección completa</label>
-        <input class="form-input" type="text" id="direccion" placeholder="Carrer de la Diputació 123, 08011" required autocomplete="street-address">
+      <div class="ui-field">
+        <label class="ui-label" for="direccion">Dirección completa</label>
+        <input class="ui-input" type="text" id="direccion" placeholder="Carrer de la Diputació 123, 08011" required autocomplete="street-address">
         <div class="geocode-status" id="geocode-status"></div>
       </div>
 
       <input type="hidden" id="lat">
       <input type="hidden" id="lng">
 
-      <button type="submit" class="btn-primary" id="submit-btn">Crear cuenta</button>
+      <div class="ui-msg" id="form-msg" aria-live="polite"></div>
+      <button type="submit" class="ui-btn ui-btn-primary ui-btn-block" id="submit-btn">Crear cuenta</button>
     </form>
 
     <div class="auth-footer">
@@ -123,7 +126,7 @@
     document.getElementById('acceso-campos').hidden = true;
     const aviso = document.getElementById('acceso-sesion');
     aviso.innerHTML = `Has entrado como <strong>${esc(session.user.email ?? '')}</strong>. Solo faltan los datos de tu restaurante.
-      <button type="button" class="auth-link" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit" onclick="doSignOut()">¿No eres tú? Cerrar sesión</button>`;
+      <button type="button" class="ui-btn ui-btn-quiet" style="margin:var(--s1) 0 0 calc(-1 * var(--s3))" onclick="doSignOut()">¿No eres tú? Cerrar sesión</button>`;
     aviso.hidden = false;
     // Un solo aviso: el de "sin restaurante" (motivo=sin-cuenta) ya lo dice este.
     document.querySelectorAll('#alert-container .alert-warning').forEach(el => { if (!el.querySelector('a')) el.remove(); });
@@ -329,38 +332,54 @@
     return !!authData?.user && Array.isArray(authData.user.identities) && authData.user.identities.length === 0;
   }
 
-  function mostrarError(html) {
-    document.getElementById('alert-container').innerHTML = `<div class="alert alert-error">${html}</div>`;
-    document.getElementById('alert-container').scrollIntoView({ block: 'center' });
+  // Errores junto al botón (no arriba del todo: en el móvil no se veían). html: el
+  // texto ya escapado; puede llevar un enlace propio. ids: campos a marcar.
+  function mostrarError(html, ids) {
+    const msg = document.getElementById('form-msg');
+    msg.className = 'ui-msg ui-msg-error';
+    msg.setAttribute('role', 'alert');
+    msg.innerHTML = html;
+    marcarCampos(ids || []);
+    if (ids && ids.length) document.getElementById(ids[0]).focus();
+    msg.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function marcarCampos(ids) {
+    document.querySelectorAll('#registro-form .ui-input').forEach(el => {
+      if (ids.includes(el.id)) el.setAttribute('aria-invalid', 'true');
+      else el.removeAttribute('aria-invalid');
+    });
   }
 
   document.getElementById('registro-form').addEventListener('submit', async e => {
     e.preventDefault();
-    const alerts = document.getElementById('alert-container');
     const btn    = document.getElementById('submit-btn');
     await Promise.all([placeReady, sesionLista]);   // que claimed_place_id y la sesión estén listos
-    alerts.innerHTML = '';
+    const msg = document.getElementById('form-msg');
+    msg.className = 'ui-msg';
+    msg.textContent = '';
+    marcarCampos([]);
 
     const email    = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     const campos   = ['nombre', 'cif', 'titular', 'telefono', 'ciudad', 'direccion'].map(id => document.getElementById(id).value.trim());
 
     // Validación
-    if (campos.some(v => !v) || (!sesionActual && (!email || !password))) {
-      mostrarError('Por favor rellena todos los campos.');
+    const vacios = [...(sesionActual ? [] : [['email', email], ['password', password]]),
+      ...['nombre', 'cif', 'titular', 'telefono', 'ciudad', 'direccion'].map((id, i) => [id, campos[i]])]
+      .filter(([, v]) => !v).map(([id]) => id);
+    if (vacios.length) {
+      mostrarError(vacios.length === 1 ? 'Falta un campo por rellenar: está marcado en rojo.' : 'Faltan campos por rellenar: están marcados en rojo.', vacios);
       return;
     }
     if (!sesionActual) {
-      if (password.length < 8) { mostrarError('La contraseña debe tener al menos 8 caracteres.'); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { mostrarError('El email no tiene un formato válido.'); return; }
+      if (password.length < 8) { mostrarError('La contraseña debe tener al menos 8 caracteres.', ['password']); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { mostrarError('El email no tiene un formato válido.', ['email']); return; }
     }
     const docError = errorDocumentoFiscal(document.getElementById('cif').value);
     if (docError) {
-      mostrarError(esc(docError));
-      document.getElementById('cif').classList.add('error');
+      mostrarError(esc(docError), ['cif']);
       return;
     }
-    document.getElementById('cif').classList.remove('error');
 
     btn.textContent = sesionActual ? 'Guardando…' : 'Creando tu cuenta…';
     btn.disabled    = true;
@@ -410,11 +429,11 @@
     //    guarda cuando vuelva a entrar (llega aquí con ?motivo=sin-cuenta y el
     //    formulario relleno con el borrador).
     if (!authData.session) {
-      alerts.innerHTML = `<div class="alert alert-success">
-        Te hemos enviado un correo a <strong>${esc(email)}</strong>. Pulsa el enlace para confirmar tu email y después
-        <a href="/business/login" class="auth-link">entra</a>: tendrás los datos de tu restaurante ya rellenos.
-      </div>`;
-      alerts.scrollIntoView({ block: 'center' });
+      msg.className = 'ui-msg ui-msg-ok';
+      msg.setAttribute('role', 'status');
+      msg.innerHTML = `Te hemos enviado un correo a <strong>${esc(email)}</strong>. Pulsa el enlace para confirmar tu email y después
+        <a href="/business/login" class="auth-link">entra</a>: tendrás los datos de tu restaurante ya rellenos.`;
+      msg.scrollIntoView({ block: 'center' });
       btn.textContent = 'Revisa tu correo';
       return;
     }

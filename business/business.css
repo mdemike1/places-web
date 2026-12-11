@@ -261,13 +261,13 @@ body.onboarding-mode .main-content { margin-left: 0; max-width: 720px; margin-in
 }
 .onboarding-topbar-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 .onboarding-progress { flex: 1; min-width: 140px; }
-.onboarding-progress-label { font-size: 11px; color: rgba(245,240,232,.4); margin-bottom: 6px; letter-spacing: .04em; }
+.onboarding-progress-label { font-size: var(--fs-xs); color: var(--text-2); margin-bottom: 6px; letter-spacing: .04em; }
 .onboarding-progress-track { height: 4px; background: rgba(245,240,232,.08); border-radius: 4px; overflow: hidden; }
 .onboarding-progress-fill { height: 100%; background: var(--clay); border-radius: 4px; transition: width .3s ease; }
 .onboarding-topbar-actions { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
-.onboarding-help-link { font-size: 12px; color: rgba(245,240,232,.5); text-decoration: none; white-space: nowrap; }
+.onboarding-help-link { font-size: var(--fs-sm); color: var(--text-2); text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; min-height: var(--tap); }
 .onboarding-help-link:hover { color: var(--cream); }
-.onboarding-signout { background: none; border: none; color: rgba(245,240,232,.3); font-size: 12px; cursor: pointer; font-family: var(--sans); white-space: nowrap; }
+.onboarding-signout { background: none; border: none; color: var(--text-3); font-size: var(--fs-sm); cursor: pointer; font-family: var(--sans); white-space: nowrap; min-height: var(--tap); padding: 0 var(--s1); }
 .onboarding-signout:hover { color: rgba(245,240,232,.6); }
 
 /* ─── Auth pages ─────────────────────────────────────── */
@@ -297,33 +297,40 @@ body.onboarding-mode .main-content { margin-left: 0; max-width: 720px; margin-in
   animation: riseIn .6s cubic-bezier(.2,.7,.2,1) both;
 }
 
-.auth-logo { margin-bottom: 44px; }
+.auth-logo { margin-bottom: 36px; }
+.auth-logo a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
 .auth-title {
   font-family: var(--serif);
-  font-size: clamp(30px, 4vw, 40px);
-  font-weight: 300;
+  font-size: clamp(32px, 4vw, 40px);
+  font-weight: 400;
   letter-spacing: -.5px;
-  line-height: 1.08;
-  margin-bottom: 10px;
+  line-height: 1.1;
+  margin-bottom: var(--s3);
+  color: var(--text);
 }
 
+/* Pantallas de acceso con el sistema ui-*: texto con contraste suficiente
+   (--text-2, no --muted) y 15–16 px. */
 .auth-sub {
-  font-size: 14px;
-  color: var(--muted);
-  margin-bottom: 34px;
-  line-height: 1.65;
+  font-size: 15px;
+  color: var(--text-2);
+  margin-bottom: var(--s6);
+  line-height: 1.6;
 }
+.auth-card .ui-msg { margin: 0 0 var(--s3); }
+.auth-footer .auth-link { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s1); }
+.auth-card .ui-msg-error a, .auth-card .ui-msg-ok a { color: inherit; text-decoration: underline; }
 
 .auth-footer {
   text-align: center;
-  margin-top: 24px;
-  font-size: 13px;
-  color: rgba(245,240,232,.35);
+  margin-top: var(--s5);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
 }
 
 .auth-link {
-  font-size: 13px;
+  font-size: inherit;
   color: rgba(217,117,74,.85);
   text-decoration: none;
   transition: color .2s;
@@ -333,6 +340,8 @@ body.onboarding-mode .main-content { margin-left: 0; max-width: 720px; margin-in
 
 /* ─── Toggle switch (usado por carta.html y perfil.html) ─ */
 .toggle { position: relative; display: inline-block; width: 36px; height: 21px; flex-shrink: 0; }
+/* Zona táctil de 44 px alrededor del interruptor, sin cambiar cómo se ve */
+.toggle::after { content: ''; position: absolute; inset: -12px -4px; }
 .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
 .toggle-slider {
   position: absolute; inset: 0; background: rgba(245,240,232,.15); border-radius: 20px;
@@ -407,10 +416,10 @@ textarea.form-input { resize: vertical; min-height: 90px; }
 
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
-.geocode-status  { font-size: 11px; margin-top: 5px; min-height: 16px; }
+.geocode-status  { font-size: var(--fs-sm); margin-top: var(--s2); min-height: 18px; }
 .geocode-ok      { color: rgb(110,215,150); }
 .geocode-err     { color: rgba(217,117,74,.9); }
-.geocode-loading { color: rgba(245,240,232,.3); }
+.geocode-loading { color: var(--text-3); }
 
 /* ─── Buttons ────────────────────────────────────────── */
 .btn-primary {

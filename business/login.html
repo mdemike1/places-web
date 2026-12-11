@@ -28,35 +28,35 @@
 
     <div class="page-label">Panel de negocios</div>
     <h1 class="auth-title">Bienvenido de vuelta.</h1>
-    <p class="auth-sub">Accede a tu panel para ver tus reviews y métricas.</p>
+    <p class="auth-sub">Entra en tu panel para editar tu carta y ver qué publican de tu restaurante.</p>
 
     <div id="alert-container"></div>
 
-    <form id="login-form">
-      <div class="form-group">
-        <label class="form-label" for="email">Email</label>
-        <input class="form-input" type="email" id="email" placeholder="restaurante@email.com" required autocomplete="email">
+    <form id="login-form" novalidate>
+      <div class="ui-field">
+        <label class="ui-label" for="email">Email</label>
+        <input class="ui-input" type="email" id="email" placeholder="restaurante@email.com" required autocomplete="email" inputmode="email" autocapitalize="off">
       </div>
-      <div class="form-group">
-        <label class="form-label" for="password">Contraseña</label>
-        <input class="form-input" type="password" id="password" placeholder="••••••••" required autocomplete="current-password">
+      <div class="ui-field">
+        <label class="ui-label" for="password">Contraseña</label>
+        <input class="ui-input" type="password" id="password" required autocomplete="current-password">
       </div>
-      <button type="submit" class="btn-primary" id="submit-btn">Entrar</button>
+      <div class="ui-msg" id="login-msg" aria-live="polite"></div>
+      <button type="submit" class="ui-btn ui-btn-primary ui-btn-block" id="submit-btn">Entrar</button>
     </form>
 
-    <div style="text-align:center;margin-top:16px">
-      <button type="button" id="forgot-link" class="auth-link" aria-expanded="false" aria-controls="forgot-form"
-        style="background:none;border:none;padding:10px 4px;cursor:pointer;font-family:inherit">¿Has olvidado tu contraseña?</button>
+    <div style="text-align:center;margin-top:var(--s3)">
+      <button type="button" id="forgot-link" class="ui-btn ui-btn-quiet" aria-expanded="false" aria-controls="forgot-form">¿Has olvidado tu contraseña?</button>
     </div>
 
-    <form id="forgot-form" hidden style="margin-top:12px">
-      <p class="auth-sub" style="margin-bottom:16px">Escribe el email con el que entras al panel y te enviaremos un enlace para crear una contraseña nueva.</p>
-      <div class="form-group">
-        <label class="form-label" for="forgot-email">Email</label>
-        <input class="form-input" type="email" id="forgot-email" placeholder="restaurante@email.com" required autocomplete="email">
+    <form id="forgot-form" class="ui-card" hidden style="margin-top:var(--s3)" novalidate>
+      <p class="ui-small" style="margin-bottom:var(--s4)">Escribe el email con el que entras al panel y te enviaremos un enlace para crear una contraseña nueva.</p>
+      <div class="ui-field">
+        <label class="ui-label" for="forgot-email">Email</label>
+        <input class="ui-input" type="email" id="forgot-email" placeholder="restaurante@email.com" required autocomplete="email" inputmode="email" autocapitalize="off">
       </div>
-      <div id="forgot-msg"></div>
-      <button type="submit" class="btn-primary" id="forgot-btn">Enviar enlace</button>
+      <div class="ui-msg" id="forgot-msg" aria-live="polite"></div>
+      <button type="submit" class="ui-btn ui-btn-primary ui-btn-block" id="forgot-btn">Enviar enlace</button>
     </form>
 
     <div class="auth-footer">
@@ -115,22 +115,26 @@
     const msg   = document.getElementById('forgot-msg');
     const btn   = document.getElementById('forgot-btn');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      msg.innerHTML = '<div class="alert alert-error">Escribe un email válido.</div>';
+      mensajeGuardar(msg, 'Escribe un email válido.', 'error');
+      document.getElementById('forgot-email').focus();
       return;
     }
     btn.disabled = true;
     btn.textContent = 'Enviando…';
+    mensajeGuardar(msg, '');
     try { localStorage.setItem('yumlist_reset_origen', 'negocio'); } catch (_) {}
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: RESET_REDIRECT });
     btn.disabled = false;
     btn.textContent = 'Enviar enlace';
     if (error && /rate limit|for security purposes/i.test(error.message ?? '')) {
-      msg.innerHTML = `<div class="alert alert-error">${esc(traducirError(error))}</div>`;
+      mensajeGuardar(msg, traducirError(error), 'error');
       return;
     }
     if (error) console.error('[login] resetPasswordForEmail:', error.message);
     // El mismo mensaje exista o no la cuenta: no se revela qué emails están registrados.
-    msg.innerHTML = `<div class="alert alert-success">Si hay una cuenta con <strong>${esc(email)}</strong>, te llegará un correo en unos minutos con un enlace para crear una contraseña nueva. Mira también en la carpeta de spam.</div>`;
+    msg.className = 'ui-msg ui-msg-ok';
+    msg.setAttribute('role', 'status');
+    msg.innerHTML = `Si hay una cuenta con <strong>${esc(email)}</strong>, te llegará un correo en unos minutos con un enlace para crear una contraseña nueva. Mira también en la carpeta de spam.`;
   });
 
   document.getElementById('login-form').addEventListener('submit', async e => {
@@ -138,16 +142,21 @@
     const email    = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     const btn      = document.getElementById('submit-btn');
-    const alerts   = document.getElementById('alert-container');
+    const msg      = document.getElementById('login-msg');
 
-    alerts.innerHTML = '';
-    btn.textContent = '...';
+    if (!email || !password) {
+      mensajeGuardar(msg, 'Escribe tu email y tu contraseña.', 'error');
+      document.getElementById(email ? 'password' : 'email').focus();
+      return;
+    }
+    mensajeGuardar(msg, '');
+    btn.textContent = 'Entrando…';
     btn.disabled    = true;
 
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
 
     if (error) {
-      alerts.innerHTML = `<div class="alert alert-error">${esc(traducirError(error, 'No hemos podido entrar. Inténtalo de nuevo.'))}</div>`;
+      mensajeGuardar(msg, traducirError(error, 'No hemos podido entrar. Inténtalo de nuevo.'), 'error');
       btn.textContent = 'Entrar';
       btn.disabled    = false;
       return;
