@@ -9,108 +9,118 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="business.css">
 <style>
-  .menu-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
-  .menu-tab {
-    display: flex; align-items: center; gap: 8px;
-    padding: 9px 16px; border-radius: 100px;
-    background: rgba(245,240,232,.045); border: 1px solid rgba(245,240,232,.12);
-    color: rgba(245,240,232,.6); font-family: var(--sans); font-size: 13px;
-    cursor: pointer; transition: all .15s; white-space: nowrap;
-  }
-  .menu-tab:hover { border-color: rgba(245,240,232,.25); color: var(--cream); }
-  .menu-tab.active { background: rgba(196,98,45,.14); border-color: rgba(196,98,45,.4); color: var(--cream); }
-  .menu-tab.hidden-menu { opacity: .5; }
-  .menu-tab-add {
-    padding: 9px 16px; border-radius: 100px; border: 1px dashed rgba(245,240,232,.2);
-    background: none; color: rgba(245,240,232,.4); font-family: var(--sans); font-size: 13px;
-    cursor: pointer; transition: all .15s;
-  }
-  .menu-tab-add:hover { border-color: rgba(245,240,232,.4); color: var(--cream); }
+  .carta { max-width: 860px; }
+  .carta-head { margin-bottom: var(--s5); }
+  .carta-head .ui-h1 { margin-top: var(--s1); }
+  .carta-head .ui-small { max-width: 560px; margin-top: var(--s2); }
 
-  .menu-panel-head {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-    margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line);
-  }
-  .menu-name-input {
-    background: none; border: none; color: var(--cream); font-family: var(--serif);
-    font-size: 22px; font-weight: 300; outline: none; padding: 2px 4px; border-radius: 6px;
-    min-width: 120px; max-width: 100%;
-  }
-  .menu-name-input:hover, .menu-name-input:focus { background: rgba(245,240,232,.05); }
-  .menu-panel-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-
-  .order-btns { display: inline-flex; gap: 2px; }
-  .order-btn {
-    width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
-    background: rgba(245,240,232,.05); border: 1px solid rgba(245,240,232,.12); border-radius: 6px;
-    color: rgba(245,240,232,.5); cursor: pointer; transition: all .15s; font-size: 12px; padding: 0;
-  }
-  .order-btn:hover:not(:disabled) { background: rgba(245,240,232,.1); color: var(--cream); }
-  .order-btn:disabled { opacity: .25; cursor: default; }
-
-  .section-name-input {
-    background: none; border: none; color: var(--cream); font-family: var(--sans); font-weight: 500;
-    font-size: 16px; outline: none; padding: 3px 6px; border-radius: 6px; flex: 1; min-width: 80px;
-  }
-  .section-name-input:hover, .section-name-input:focus { background: rgba(245,240,232,.05); }
-  .section-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-
-  .item-row {
-    display: flex; align-items: center; gap: 12px; padding: 10px 0;
-    border-bottom: 1px solid var(--line-soft);
-  }
-  .item-row:last-of-type { border-bottom: none; }
-  .item-thumb, .item-thumb-empty {
-    width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
-    background: rgba(245,240,232,.05);
-  }
-  .item-thumb-empty { display: flex; align-items: center; justify-content: center; color: rgba(245,240,232,.2); font-size: 9px; text-align: center; }
-  .item-info { flex: 1; min-width: 0; }
-  .item-name-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .item-name { font-size: 14px; color: var(--cream); }
-  .item-name.unavailable { color: rgba(245,240,232,.35); text-decoration: line-through; }
-  .item-price { font-family: var(--serif); font-size: 15px; color: rgba(245,240,232,.75); white-space: nowrap; }
-  .item-allergens { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-  .allergen-chip {
-    font-size: 10px; padding: 2px 8px; border-radius: 20px;
-    background: rgba(245,240,232,.06); color: rgba(245,240,232,.45); white-space: nowrap;
-  }
-  .item-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .item-form {
-    background: rgba(245,240,232,.03); border: 1px dashed rgba(245,240,232,.15);
-    border-radius: var(--r-sm); padding: 16px; margin: 10px 0;
-  }
-  .price-mode-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
-  .price-mode-tab {
-    padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer;
-    background: rgba(245,240,232,.05); border: 1px solid rgba(245,240,232,.12); color: rgba(245,240,232,.5);
-  }
-  .price-mode-tab.active { background: rgba(196,98,45,.14); border-color: rgba(196,98,45,.4); color: var(--cream); }
-
-  .allergen-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-  .allergen-toggle {
-    padding: 6px 12px; border-radius: 20px; font-size: 12px; cursor: pointer;
-    background: rgba(245,240,232,.05); border: 1px solid rgba(245,240,232,.12); color: rgba(245,240,232,.55);
-    transition: all .15s; user-select: none;
-  }
-  .allergen-toggle.active { background: rgba(196,98,45,.18); border-color: rgba(196,98,45,.45); color: var(--cream); }
-
-  .item-photo-preview { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
-  .item-photo-preview img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
-
-  .item-form-actions { display: flex; gap: 10px; margin-top: 16px; }
-
-  .empty-menus { text-align: center; padding: 60px 20px; color: rgba(245,240,232,.35); }
-
+  /* ── Tu QR: aparte de la edición ─────────────────────── */
   .public-link-card {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-    background: var(--card-bg); border: 1px solid var(--line); border-radius: var(--r-md);
-    padding: 18px 22px; margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap;
+    margin-bottom: var(--s6);
   }
-  .public-link-label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: rgba(245,240,232,.4); margin-bottom: 4px; }
-  .public-link-url { font-family: var(--serif); font-size: 17px; color: var(--cream); word-break: break-all; }
-  .public-link-hint { font-size: 12px; color: rgba(245,240,232,.4); margin-top: 4px; max-width: 420px; line-height: 1.5; }
-  .public-link-actions { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+  .public-link-label { font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); margin-bottom: var(--s1); }
+  .public-link-url { font-family: var(--serif); font-size: var(--fs-lg); color: var(--text); word-break: break-all; }
+  .public-link-hint { font-size: var(--fs-sm); color: var(--text-2); margin-top: var(--s1); max-width: 460px; line-height: 1.5; }
+  .public-link-actions { display: flex; gap: var(--s2); flex-wrap: wrap; flex-shrink: 0; }
+
+  .carta-edit-title { margin-bottom: var(--s3); font-weight: 400; }
+
+  /* ── Cartas (pestañas) ───────────────────────────────── */
+  .menu-tabs { display: flex; gap: var(--s2); margin-bottom: var(--s4); overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .menu-tabs::-webkit-scrollbar { display: none; }
+  .menu-tab, .menu-tab-add {
+    display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s4); border-radius: var(--r-pill);
+    font: 400 var(--fs-sm) var(--sans); white-space: nowrap; cursor: pointer; flex-shrink: 0;
+  }
+  .menu-tab { background: var(--surface-1); border: 1px solid var(--border-strong); color: var(--text-2); }
+  .menu-tab:hover { color: var(--text); }
+  .menu-tab.active { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
+  .menu-tab-add { background: none; border: 1px dashed var(--border-strong); color: var(--text-2); }
+  .menu-tab-add:hover { color: var(--text); border-color: var(--accent-line); }
+
+  .menu-panel-head { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s4); }
+  .menu-name-input, .section-name-input {
+    background: none; border: 1px solid transparent; color: var(--text); outline: none; border-radius: var(--r-sm);
+    min-height: var(--tap); padding: 0 var(--s2); min-width: 0;
+  }
+  .menu-name-input { font-family: var(--serif); font-size: 26px; font-weight: 400; flex: 1 1 200px; margin-left: calc(-1 * var(--s2)); }
+  .section-name-input { font: 500 var(--fs-md) var(--sans); flex: 1; margin-left: calc(-1 * var(--s2)); }
+  .menu-name-input:hover, .section-name-input:hover { border-color: var(--border); }
+  .menu-name-input:focus, .section-name-input:focus { border-color: var(--accent); background: var(--surface-2); }
+  .menu-visible { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; }
+
+  /* ── Secciones y platos ──────────────────────────────── */
+  .carta-section { padding: var(--s2) var(--s5) var(--s3); margin-bottom: var(--s3); }
+  .carta-section-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--border); }
+  .carta-section-count { font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; }
+
+  /* El plato es una fila que se toca para editar; "Disponible" siempre a la vista; lo
+     demás (subir, bajar, borrar) en el menú "⋯". */
+  .carta-item { display: flex; align-items: center; gap: var(--s1); border-bottom: 1px solid var(--border); }
+  .carta-item:last-child { border-bottom: 0; }
+  .carta-item-main {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s3); min-height: 68px; padding: var(--s2) 0;
+    background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--r-sm);
+  }
+  .carta-item-main:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+  .carta-item-main:hover .carta-item-name { color: var(--accent-hover); }
+  .carta-thumb { width: 48px; height: 48px; border-radius: var(--r-sm); object-fit: cover; flex-shrink: 0; background: var(--surface-2); }
+  .carta-thumb-empty { display: grid; place-items: center; color: var(--text-3); font-size: 10px; text-align: center; line-height: 1.2; }
+  .carta-item-text { flex: 1; min-width: 0; }
+  .carta-item-name {
+    font-size: var(--fs-md); color: var(--text); line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .carta-item-meta { display: block; font-size: var(--fs-sm); color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .carta-item.agotado .carta-item-name { color: var(--text-3); text-decoration: line-through; }
+  .carta-disp {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-width: 72px; min-height: var(--tap); cursor: pointer; font-size: var(--fs-xs); color: var(--ok);
+  }
+  .carta-item.agotado .carta-disp { color: var(--text-3); }
+  .carta-empty { font-size: var(--fs-sm); color: var(--text-3); padding: var(--s3) 0; }
+  .carta-add { margin: var(--s2) 0 0 calc(-1 * var(--s3)); }
+
+  /* ── Formulario del plato ────────────────────────────── */
+  .item-form { padding: var(--s4) 0 var(--s5); border-bottom: 1px solid var(--border); }
+  .item-form-title { margin-bottom: var(--s4); }
+  .ui-seg { display: inline-flex; padding: 3px; gap: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-pill); margin-bottom: var(--s2); }
+  .ui-seg button {
+    min-height: 38px; padding: 0 var(--s4); border: 0; border-radius: var(--r-pill); background: none;
+    color: var(--text-2); font: 400 var(--fs-sm) var(--sans); cursor: pointer;
+  }
+  .ui-seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent-line); }
+  .allergen-grid { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .allergen-toggle {
+    min-height: 40px; padding: 0 14px; border-radius: var(--r-pill); font: 400 var(--fs-sm) var(--sans); cursor: pointer;
+    background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-2);
+  }
+  .allergen-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
+  .allergen-toggle[aria-pressed="true"]::before { content: '✓ '; }
+  .item-photo { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+  .item-photo img { width: 64px; height: 64px; border-radius: var(--r-sm); object-fit: cover; }
+  .item-photo-pick { position: relative; overflow: hidden; }
+  .item-photo-pick input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .item-photo-pick:focus-within { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+  .item-form-actions { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s5); }
+
+  .empty-menus { text-align: center; padding: var(--s7) var(--s4); }
+
+  @media (max-width: 900px) {
+    /* Primera pantalla del móvil: menos texto para llegar antes a los platos. */
+    .carta-head .ui-small { display: none; }
+    .carta-head { margin-bottom: var(--s4); }
+    .public-link-card { margin-bottom: var(--s5); padding: var(--s4); gap: var(--s3); }
+    .public-link-card > div:first-child { min-width: 0; width: 100%; }
+    .public-link-url { font: 400 var(--fs-sm) var(--sans); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; }
+    .public-link-hint.es-verificado { display: none; }
+    .menu-name-input { font-size: 22px; }
+    .public-link-actions { width: 100%; }
+    .public-link-actions .ui-btn { flex: 1; }
+    .carta-section { padding: var(--s1) var(--s4) var(--s2); }
+    .carta-disp { min-width: 64px; }
+  }
 </style>
 </head>
 <body>
@@ -217,20 +227,40 @@ const ONBOARDING_CARTA_HELP = `
     Empieza con unos pocos platos para ver cómo queda. Puedes seguir añadiendo después.
   </div>`;
 
+function cabeceraCarta() {
+  return `
+    <header class="carta-head" data-tour="carta-intro">
+      <div class="ui-eyebrow">Carta</div>
+      <h1 class="ui-h1">Tu carta</h1>
+      ${onboarding ? '' : '<p class="ui-small">Tantas cartas como necesites (general, mediodía, temporada…), con secciones y platos con foto, precio y alérgenos.</p>'}
+    </header>
+    ${onboarding ? ONBOARDING_CARTA_HELP : ''}`;
+}
+
+// Menú "⋯" de una fila. opciones: [{ texto, accion, desactivado, peligro }] o 'sep'.
+function menuAcciones(etiqueta, opciones) {
+  return `
+    <details class="ui-menu">
+      <summary aria-label="${esc(etiqueta)}">⋯</summary>
+      <div class="ui-menu-list">
+        ${opciones.map(o => o === 'sep' ? '<div class="ui-menu-sep"></div>' : `
+          <button type="button" onclick="${o.accion}"${o.desactivado ? ' disabled' : ''}${o.peligro ? ' class="ui-danger"' : ''}>${o.texto}</button>`).join('')}
+      </div>
+    </details>`;
+}
+
 function render() {
   const content = document.getElementById('content');
 
   if (menus.length === 0) {
     content.innerHTML = `
-      <div class="page-header" data-tour="carta-intro">
-        <div class="page-label">Carta</div>
-        <h1 class="page-title">Tu carta</h1>
+      <div class="carta">
+      ${cabeceraCarta()}
+      <div class="ui-card empty-menus">
+        <h2 class="ui-h3">Todavía no tienes ninguna carta</h2>
+        <p class="ui-small" style="max-width:380px;margin:var(--s2) auto var(--s5)">Crea tu primera carta: la general, un menú del mediodía o lo que necesites. Luego añades secciones y platos.</p>
+        <button type="button" class="ui-btn ui-btn-primary" onclick="createMenu()">+ Nueva carta</button>
       </div>
-      ${onboarding ? ONBOARDING_CARTA_HELP : ''}
-      <div class="empty-menus">
-        <div style="color:#F5F0E8;font-size:15px;margin-bottom:8px;">Todavía no tienes ninguna carta</div>
-        <div style="max-width:380px;margin:0 auto 20px;line-height:1.6;">Crea tu primera carta — puede ser la general, un menú del mediodía, o lo que necesites. Luego añades secciones y platos.</div>
-        <button class="btn-primary" style="width:auto;padding:12px 28px" onclick="createMenu()">+ Nueva carta</button>
       </div>`;
     return;
   }
@@ -239,19 +269,15 @@ function render() {
   activeMenuId = activeMenu.id;
 
   content.innerHTML = `
-    <div class="page-header" data-tour="carta-intro">
-      <div class="page-label">Carta</div>
-      <h1 class="page-title">Tu carta</h1>
-    </div>
-    ${onboarding ? ONBOARDING_CARTA_HELP : `
-    <p style="font-size:13px;color:var(--muted);margin-bottom:24px;max-width:560px;line-height:1.6">
-      Crea tantas cartas como necesites (general, mediodía, temporada…), organízalas en secciones y añade tus platos con foto, precio y alérgenos.
-    </p>`}
+    <div class="carta">
+    ${cabeceraCarta()}
 
-    <div class="public-link-card" id="public-link-card" data-tour="carta-publico"></div>
+    <section class="ui-card public-link-card" id="public-link-card" data-tour="carta-publico" aria-label="Tu QR y tu enlace"></section>
 
-    <div class="menu-tabs" id="menu-tabs"></div>
+    <h2 class="ui-eyebrow carta-edit-title">Editar la carta</h2>
+    <div class="menu-tabs" id="menu-tabs" role="tablist" aria-label="Tus cartas"></div>
     <div id="menu-panel"></div>
+    </div>
   `;
 
   renderPublicLinkCard('public-link-card', account.id, { verificado: account.status === 'verified' }); // qr-shared.js
@@ -262,10 +288,10 @@ function render() {
 function renderMenuTabs() {
   const wrap = document.getElementById('menu-tabs');
   wrap.innerHTML = menus.map(m => `
-    <button class="menu-tab${m.id === activeMenuId ? ' active' : ''}${!m.visible ? ' hidden-menu' : ''}" onclick="selectMenu('${m.id}')">
-      ${esc(m.name)}${!m.visible ? ' (oculta)' : ''}
+    <button type="button" role="tab" aria-selected="${m.id === activeMenuId}" class="menu-tab${m.id === activeMenuId ? ' active' : ''}" onclick="selectMenu('${m.id}')">
+      ${esc(m.name)}${!m.visible ? ' · oculta' : ''}
     </button>
-  `).join('') + `<button class="menu-tab-add" data-tour="carta-crear" onclick="createMenu()">+ Nueva carta</button>`;
+  `).join('') + `<button type="button" class="menu-tab-add" data-tour="carta-crear" onclick="createMenu()">+ Nueva carta</button>`;
 }
 
 async function selectMenu(id) {
@@ -343,24 +369,22 @@ function renderMenuPanel(menu) {
 
   panel.innerHTML = `
     <div class="menu-panel-head">
-      <input class="menu-name-input" value="${esc(menu.name)}" id="menu-name-${menu.id}"
+      <input class="menu-name-input" value="${esc(menu.name)}" id="menu-name-${menu.id}" aria-label="Nombre de la carta"
         onblur="renameMenu('${menu.id}', this.value)" onkeydown="if(event.key==='Enter') this.blur()">
-      <div class="menu-panel-actions">
-        <div class="toggle-row">
-          <label class="toggle">
-            <input type="checkbox" ${menu.visible ? 'checked' : ''} onchange="toggleMenuVisible('${menu.id}')">
-            <span class="toggle-slider"></span>
-          </label>
-          Visible
-        </div>
-        <div class="order-btns">
-          <button class="order-btn" ${idx === 0 ? 'disabled' : ''} onclick="moveMenu('${menu.id}', -1)" title="Subir">↑</button>
-          <button class="order-btn" ${idx === menus.length - 1 ? 'disabled' : ''} onclick="moveMenu('${menu.id}', 1)" title="Bajar">↓</button>
-        </div>
-        <button class="icon-btn danger" onclick="deleteMenu('${menu.id}')" title="Borrar carta">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
-        </button>
-      </div>
+      <label class="menu-visible">
+        <span class="toggle">
+          <input type="checkbox" ${menu.visible ? 'checked' : ''} onchange="toggleMenuVisible('${menu.id}')">
+          <span class="toggle-slider"></span>
+        </span>
+        ${menu.visible ? 'Visible en tu página' : 'Oculta'}
+      </label>
+      ${menuAcciones('Más opciones de la carta', [
+        ...(menus.length > 1 ? [
+          { texto: '← Mover antes', accion: `moveMenu('${menu.id}', -1)`, desactivado: idx === 0 },
+          { texto: 'Mover después →', accion: `moveMenu('${menu.id}', 1)`, desactivado: idx === menus.length - 1 },
+          'sep'] : []),
+        { texto: 'Borrar esta carta', accion: `deleteMenu('${menu.id}')`, peligro: true },
+      ])}
     </div>
     <div id="sections-list"></div>
   `;
@@ -372,82 +396,75 @@ function renderSections() {
   const wrap = document.getElementById('sections-list');
   if (!wrap) return;
 
+  const nuevaSeccion = `<button type="button" class="ui-btn" onclick="createSection()">+ Nueva sección</button>`;
   if (sections.length === 0) {
     wrap.innerHTML = `
-      <div class="empty-menus" style="padding:32px 20px">
-        Esta carta no tiene secciones todavía.
-      </div>
-      <button class="add-row-btn" onclick="createSection()">+ Nueva sección</button>`;
+      <div class="ui-card empty-menus" style="padding:var(--s6) var(--s4)">
+        <p class="ui-small" style="margin-bottom:var(--s4)">Esta carta no tiene secciones todavía. Crea la primera: entrantes, principales, postres…</p>
+        ${nuevaSeccion}
+      </div>`;
     return;
   }
 
   wrap.innerHTML = sections.map((s, idx) => {
     const sectionItems = items.filter(i => i.section_id === s.id);
     return `
-      <div class="section-card">
-        <div class="section-card-head">
-          <input class="section-name-input" value="${esc(s.name)}" id="section-name-${s.id}"
+      <section class="ui-card carta-section" aria-label="${esc(s.name)}">
+        <div class="carta-section-head">
+          <input class="section-name-input" value="${esc(s.name)}" id="section-name-${s.id}" aria-label="Nombre de la sección"
             onblur="renameSection('${s.id}', this.value)" onkeydown="if(event.key==='Enter') this.blur()">
-          <div class="section-actions">
-            <div class="order-btns">
-              <button class="order-btn" ${idx === 0 ? 'disabled' : ''} onclick="moveSection('${s.id}', -1)" title="Subir">↑</button>
-              <button class="order-btn" ${idx === sections.length - 1 ? 'disabled' : ''} onclick="moveSection('${s.id}', 1)" title="Bajar">↓</button>
-            </div>
-            <button class="icon-btn danger" onclick="deleteSection('${s.id}')" title="Borrar sección">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
-            </button>
-          </div>
+          <span class="carta-section-count">${sectionItems.length} ${sectionItems.length === 1 ? 'plato' : 'platos'}</span>
+          ${menuAcciones(`Más opciones de la sección ${s.name}`, [
+            { texto: '↑ Subir sección', accion: `moveSection('${s.id}', -1)`, desactivado: idx === 0 },
+            { texto: '↓ Bajar sección', accion: `moveSection('${s.id}', 1)`, desactivado: idx === sections.length - 1 },
+            'sep',
+            { texto: 'Borrar la sección y sus platos', accion: `deleteSection('${s.id}')`, peligro: true },
+          ])}
         </div>
         <div id="items-${s.id}">${renderItemRows(s.id, sectionItems)}</div>
-        ${openForm === 'new:' + s.id ? renderItemForm(s.id, null) : `<button class="add-row-btn" onclick="openItemForm('${s.id}')">+ Nuevo plato</button>`}
-      </div>
+        ${openForm === 'new:' + s.id ? renderItemForm(s.id, null) : `<button type="button" class="ui-btn ui-btn-quiet carta-add" onclick="openItemForm('${s.id}')">+ Añadir plato</button>`}
+      </section>
     `;
-  }).join('') + `<button class="add-row-btn" onclick="createSection()">+ Nueva sección</button>`;
+  }).join('') + nuevaSeccion;
 }
 
 function renderItemRows(sectionId, sectionItems) {
   if (sectionItems.length === 0 && openForm !== 'new:' + sectionId) {
-    return `<div style="font-size:12px;color:rgba(245,240,232,.3);padding:8px 0">Sin platos todavía.</div>`;
+    return `<div class="carta-empty">Sin platos todavía.</div>`;
   }
   return sectionItems.map((it, idx) => {
     if (openForm === it.id) return renderItemForm(sectionId, it);
 
-    const priceHtml = it.price != null
-      ? `${fmtPrice(it.price)} €`
-      : (it.price_note ? esc(it.price_note) : '<span style="opacity:.3">—</span>');
-    const allergensHtml = (it.allergens ?? []).length
-      ? `<div class="item-allergens">${it.allergens.map(a => `<span class="allergen-chip">${esc(ALLERGEN_LABELS[a] ?? a)}</span>`).join('')}</div>`
-      : '';
+    const precio = it.price != null ? `${fmtPrice(it.price)} €` : (it.price_note || '');
+    const alergenos = (it.allergens ?? []).map(a => ALLERGEN_LABELS[a] ?? a).join(', ');
+    const meta = [precio, alergenos || 'Sin alérgenos marcados'].filter(Boolean).join(' · ');
     const thumb = it.photo_url
-      ? `<img class="item-thumb" src="${esc(it.photo_url)}" alt="">`
-      : `<div class="item-thumb-empty">Sin foto</div>`;
+      ? `<img class="carta-thumb" src="${esc(it.photo_url)}" alt="">`
+      : `<span class="carta-thumb carta-thumb-empty" aria-hidden="true">Sin foto</span>`;
 
     return `
-      <div class="item-row">
-        ${thumb}
-        <div class="item-info">
-          <div class="item-name-line">
-            <span class="item-name${it.available ? '' : ' unavailable'}">${esc(it.name)}</span>
-            <span class="item-price">${priceHtml}</span>
-          </div>
-          ${allergensHtml}
-        </div>
-        <div class="item-actions">
-          <label class="toggle" title="Disponible">
-            <input type="checkbox" ${it.available ? 'checked' : ''} onchange="toggleItemAvailable('${it.id}')">
+      <div class="carta-item${it.available ? '' : ' agotado'}">
+        <button type="button" class="carta-item-main" onclick="openItemForm('${sectionId}', '${it.id}')" aria-label="Editar ${esc(it.name)}">
+          ${thumb}
+          <span class="carta-item-text">
+            <span class="carta-item-name">${esc(it.name)}</span>
+            <span class="carta-item-meta">${esc(meta)}</span>
+          </span>
+        </button>
+        <label class="carta-disp">
+          <span class="toggle">
+            <input type="checkbox" ${it.available ? 'checked' : ''} onchange="toggleItemAvailable('${it.id}')" aria-label="${esc(it.name)}: disponible hoy">
             <span class="toggle-slider"></span>
-          </label>
-          <div class="order-btns">
-            <button class="order-btn" ${idx === 0 ? 'disabled' : ''} onclick="moveItem('${it.id}', -1)" title="Subir">↑</button>
-            <button class="order-btn" ${idx === sectionItems.length - 1 ? 'disabled' : ''} onclick="moveItem('${it.id}', 1)" title="Bajar">↓</button>
-          </div>
-          <button class="icon-btn" onclick="openItemForm('${sectionId}', '${it.id}')" title="Editar">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </button>
-          <button class="icon-btn danger" onclick="deleteItem('${it.id}')" title="Borrar">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
-          </button>
-        </div>
+          </span>
+          <span aria-hidden="true">${it.available ? 'Disponible' : 'Agotado'}</span>
+        </label>
+        ${menuAcciones(`Más opciones de ${it.name}`, [
+          { texto: 'Editar', accion: `openItemForm('${sectionId}', '${it.id}')` },
+          { texto: '↑ Subir', accion: `moveItem('${it.id}', -1)`, desactivado: idx === 0 },
+          { texto: '↓ Bajar', accion: `moveItem('${it.id}', 1)`, desactivado: idx === sectionItems.length - 1 },
+          'sep',
+          { texto: 'Borrar plato', accion: `deleteItem('${it.id}')`, peligro: true },
+        ])}
       </div>
     `;
   }).join('');
@@ -605,60 +622,64 @@ function renderItemForm(sectionId, existingItem) {
   const photoPreview = formState.photoPreviewUrl
     ? formState.photoPreviewUrl
     : (!formState.removePhoto && formState.existingPhotoUrl ? formState.existingPhotoUrl : null);
+  const fijo = formState.priceMode === 'fixed';
 
   return `
     <div class="item-form" id="item-form-${isNew ? 'new' : existingItem.id}">
-      <div class="form-group">
-        <label class="form-label">Nombre del plato</label>
-        <input class="form-input" id="item-name" value="${esc(nameVal)}" placeholder="Ej. Croquetas de jamón">
+      <h3 class="ui-h3 item-form-title">${isNew ? 'Nuevo plato' : 'Editar plato'}</h3>
+      <div class="ui-field">
+        <label class="ui-label" for="item-name">Nombre del plato</label>
+        <input class="ui-input" id="item-name" value="${esc(nameVal)}" placeholder="Croquetas de jamón">
       </div>
-      <div class="form-group">
-        <label class="form-label">Descripción (opcional)</label>
-        <textarea class="form-input" id="item-desc" rows="2" placeholder="Ingredientes, elaboración...">${esc(descVal)}</textarea>
+      <div class="ui-field">
+        <label class="ui-label" for="item-desc">Descripción <span class="ui-hint">(opcional)</span></label>
+        <textarea class="ui-input" id="item-desc" rows="2" placeholder="Ingredientes, elaboración…">${esc(descVal)}</textarea>
       </div>
 
-      <div class="form-group">
-        <label class="form-label">Precio</label>
-        <div class="price-mode-tabs">
-          <div class="price-mode-tab${formState.priceMode === 'fixed' ? ' active' : ''}" onclick="setPriceMode('fixed')">Precio fijo</div>
-          <div class="price-mode-tab${formState.priceMode === 'note' ? ' active' : ''}" onclick="setPriceMode('note')">Texto (s/m)</div>
+      <div class="ui-field">
+        <span class="ui-label" id="precio-label">Precio</span>
+        <div class="ui-seg" role="group" aria-labelledby="precio-label">
+          <button type="button" aria-pressed="${fijo}" onclick="setPriceMode('fixed')">Precio fijo</button>
+          <button type="button" aria-pressed="${!fijo}" onclick="setPriceMode('note')">Texto (s/m)</button>
         </div>
-        ${formState.priceMode === 'fixed'
-          ? `<input class="form-input" id="item-price" type="number" step="0.01" min="0" value="${esc(priceVal)}" placeholder="12.50">`
-          : `<input class="form-input" id="item-price-note" value="${esc(noteVal)}" placeholder="s/m, según mercado...">`
+        ${fijo
+          ? `<input class="ui-input" id="item-price" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(priceVal)}" placeholder="12,50" aria-label="Precio en euros">`
+          : `<input class="ui-input" id="item-price-note" value="${esc(noteVal)}" placeholder="s/m, según mercado…" aria-label="Precio como texto">`
         }
       </div>
 
-      <div class="form-group">
-        <label class="form-label">Foto (opcional)</label>
-        <input type="file" accept="${FOTO_ACCEPT}" onchange="onItemPhotoChange(event)" aria-label="Foto del plato">
-        ${photoPreview ? `
-          <div class="item-photo-preview">
-            <img src="${photoPreview}" alt="">
-            <button class="btn-sm" onclick="removeItemPhoto()">Quitar foto</button>
-          </div>` : ''}
+      <div class="ui-field">
+        <span class="ui-label">Foto <span class="ui-hint">(opcional)</span></span>
+        <div class="item-photo">
+          ${photoPreview ? `<img src="${esc(photoPreview)}" alt="Foto del plato">` : ''}
+          <label class="ui-btn item-photo-pick">
+            ${photoPreview ? 'Cambiar foto' : 'Elegir foto'}
+            <input type="file" accept="${FOTO_ACCEPT}" onchange="onItemPhotoChange(event)" aria-label="Foto del plato">
+          </label>
+          ${photoPreview ? `<button type="button" class="ui-btn ui-btn-quiet" onclick="removeItemPhoto()">Quitar foto</button>` : ''}
+        </div>
       </div>
 
-      <div class="form-group">
-        <label class="form-label">Alérgenos</label>
-        <div class="allergen-grid">
+      <div class="ui-field">
+        <span class="ui-label" id="alergenos-label">Alérgenos</span>
+        <div class="allergen-grid" role="group" aria-labelledby="alergenos-label">
           ${ALLERGENS.map(a => `
-            <div class="allergen-toggle${formState.allergens.includes(a.slug) ? ' active' : ''}" onclick="toggleAllergen('${a.slug}')">${a.label}</div>
+            <button type="button" class="allergen-toggle" aria-pressed="${formState.allergens.includes(a.slug)}" onclick="toggleAllergen('${a.slug}')">${esc(a.label)}</button>
           `).join('')}
         </div>
       </div>
 
-      <div class="toggle-row" style="margin-top:4px">
-        <label class="toggle">
+      <label class="menu-visible">
+        <span class="toggle">
           <input type="checkbox" id="item-available" ${formState.available ? 'checked' : ''} onchange="formState.available = this.checked">
           <span class="toggle-slider"></span>
-        </label>
-        Disponible
-      </div>
+        </span>
+        Disponible hoy
+      </label>
 
       <div class="item-form-actions">
-        <button class="btn-primary" style="width:auto;padding:11px 26px;margin-top:0" onclick="saveItem('${sectionId}', ${isNew ? 'null' : `'${existingItem.id}'`})">Guardar plato</button>
-        <button class="btn-sm" onclick="closeItemForm()">Cancelar</button>
+        <button type="button" class="ui-btn ui-btn-primary" onclick="saveItem('${sectionId}', ${isNew ? 'null' : `'${existingItem.id}'`})">Guardar plato</button>
+        <button type="button" class="ui-btn ui-btn-quiet" onclick="closeItemForm()">Cancelar</button>
       </div>
     </div>
   `;

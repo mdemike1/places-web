@@ -582,6 +582,20 @@ function mensajeGuardar(el, texto, tipo) {
   if (tipo === 'ok') el._temporizador = setTimeout(() => { el.textContent = ''; }, 4000);
 }
 
+// ── Menús "⋯" (details.ui-menu) ───────────────────────────────────────────────
+// Se cierran al tocar fuera, al elegir una opción o con Escape.
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', e => {
+    document.querySelectorAll('details.ui-menu[open]').forEach(d => {
+      if (!d.contains(e.target) || e.target.closest('.ui-menu-list button')) d.open = false;
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    document.querySelectorAll('details.ui-menu[open]').forEach(d => { d.open = false; d.querySelector('summary')?.focus(); });
+  });
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function esc(s) {
