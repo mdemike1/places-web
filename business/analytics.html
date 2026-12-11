@@ -156,7 +156,9 @@ async function init() {
 
   // "Quiero ir" — Pro. Calculado en el servidor (contar_quiero_ir); null si la
   // función aún no existe, y entonces la sección no se pinta (antes salía 0 siempre).
-  const quieroIr = isPro ? await contarQuieroIr(account.id) : null;
+  // Solo cuenta si el restaurante está verificado: si no, se avisa en vez de enseñar un 0.
+  const verificado = account.status === 'verified';
+  const quieroIr = isPro && verificado ? await contarQuieroIr(account.id) : null;
 
   // ── Premium metrics ───────────────────────────────────────────────────────
 
@@ -348,11 +350,12 @@ async function init() {
     `)}
 
     <!-- PRO: Quiero ir (solo si contar_quiero_ir ya existe) -->
-    ${isPro && quieroIr != null ? lockedSection('Quiero ir', 'pro', `
+    ${isPro && (quieroIr != null || !verificado) ? lockedSection('Quiero ir', 'pro', `
       <div class="stats-grid" style="margin-bottom:0">
         <div class="stat-card">
           <div class="stat-label">Veces que han guardado una publicación sobre ti</div>
-          <div class="stat-value">${quieroIr}</div>
+          <div class="stat-value">${verificado ? quieroIr : '—'}</div>
+          ${verificado ? '' : '<div class="stat-sub">Se activa al verificarte</div>'}
         </div>
       </div>
     `) : ''}
