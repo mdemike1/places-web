@@ -29,7 +29,7 @@ function downloadQR(businessId) {
   // Comprobación explícita: si el CDN falla o tarda, esto evita un error mudo
   // en consola y le dice al dueño qué hacer.
   if (typeof qrcode === 'undefined') {
-    alert('No se pudo cargar el generador de QR (fallo de red con el CDN). Recarga la página y vuelve a intentarlo — si sigue sin funcionar, avísanos.');
+    alert('No se pudo preparar el código QR. Recarga la página y vuelve a intentarlo; si sigue sin funcionar, escríbenos a hola@yumlist.app.');
     return;
   }
   try {
@@ -47,15 +47,23 @@ function downloadQR(businessId) {
 
 // Pinta la tarjeta de enlace + botones dentro del contenedor dado. Cada página
 // decide dónde montarla — solo necesita un <div id="..."></div> vacío.
-function renderPublicLinkCard(containerId, businessId) {
+//
+// opts.verificado: hasta que verificamos el restaurante, la carta pública no se
+// abre (enseña "Esta carta se activará…"). El QR se puede descargar ya, pero no se
+// le dice que lo imprima todavía.
+function renderPublicLinkCard(containerId, businessId, opts) {
   const el = document.getElementById(containerId);
   if (!el) return;
+  const verificado = !opts || opts.verificado !== false;
   const url = publicMenuUrl(businessId);
+  const hint = verificado
+    ? 'Compártelo o descarga el QR para las mesas. No cambia nunca, aunque renombres el restaurante — pégalo en la mesa con confianza.'
+    : 'Ya puedes descargar el QR, pero funcionará cuando verifiquemos tu restaurante (normalmente en menos de 48 horas). Te avisaremos por email: espera a ese aviso para imprimirlo.';
   el.innerHTML = `
     <div>
-      <div class="public-link-label">Tu página pública</div>
+      <div class="public-link-label">${verificado ? 'Tu página pública' : 'Tu página pública · se activa al verificarte'}</div>
       <div class="public-link-url">${esc(url.replace('https://', ''))}</div>
-      <div class="public-link-hint">Compártelo o descarga el QR para las mesas. No cambia nunca, aunque renombres el restaurante — pégalo en la mesa con confianza.</div>
+      <div class="public-link-hint">${hint}</div>
     </div>
     <div class="public-link-actions">
       <button class="btn-sm" onclick="copyPublicLink('${businessId}')">Copiar enlace</button>

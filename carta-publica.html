@@ -395,7 +395,7 @@ async function init() {
     .eq('id', businessId)
     .maybeSingle();
 
-  if (error || !biz) { showNotFound(); return; }
+  if (error || !biz) { await showNotFoundOrPending(businessId); return; }
   account = biz;
   document.title = `${account.restaurant_name || 'Carta'} — yumlist`;
 
@@ -585,6 +585,31 @@ function showNotFound() {
         <div class="not-found-logo">${yumlistLogo(130)}</div>
         <div class="empty-state-title">Restaurante no encontrado</div>
         <p class="empty-state-body">Este enlace no corresponde a ningún restaurante en yumlist.</p>
+      </div>
+    </div>`;
+}
+
+// business_public solo devuelve restaurantes verificados: la carta de uno pendiente
+// no se abre antes de revisarlo (cualquiera podría registrar un local que no es
+// suyo). Pero el dueño escanea su QR nada más descargarlo y, sin esto, vería "no
+// encontrado". carta_estado devuelve solo 'verificado' | 'pendiente' | 'no_existe',
+// ningún dato del negocio. Si la función aún no existe (migración sin aplicar) o
+// falla, se queda en "no encontrado", como antes.
+async function showNotFoundOrPending(id) {
+  let estado = null;
+  if (id && /^[0-9a-f-]{36}$/i.test(id)) {
+    try {
+      const { data, error } = await sb.rpc('carta_estado', { p_business_id: id });
+      if (!error) estado = data;
+    } catch (_) { /* sin red o sin función: no encontrado */ }
+  }
+  if (estado !== 'pendiente') { showNotFound(); return; }
+  document.getElementById('root').innerHTML = `
+    <div class="page">
+      <div class="not-found">
+        <div class="not-found-logo">${yumlistLogo(130)}</div>
+        <div class="empty-state-title">Esta carta se activará en cuanto verifiquemos el restaurante</div>
+        <p class="empty-state-body">El restaurante ya está en yumlist y estamos revisando sus datos. Vuelve a escanear el código en unos días.</p>
       </div>
     </div>`;
 }
