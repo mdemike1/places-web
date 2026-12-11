@@ -9,119 +9,94 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="business.css">
 <style>
-  .auth-card { max-width: 500px; }
-  .auth-page  { align-items: flex-start; padding-top: 80px; }
-
-  .doc-option {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px 16px;
-    border: 1px solid rgba(245,240,232,.1);
-    border-radius: 10px;
-    margin-bottom: 8px;
-    font-size: 13px;
-    color: rgba(245,240,232,.6);
-    line-height: 1.5;
+  .verif { max-width: 640px; }
+  .verif-head { margin-bottom: var(--s4); }
+  .verif-head .ui-h1 { margin-top: var(--s1); }
+  .verif-intro { margin-bottom: var(--s5); }
+  .verif-intro p + p { margin-top: var(--s3); }
+  .verif-docs { list-style: none; counter-reset: doc; margin: var(--s3) 0 var(--s5); }
+  .verif-docs li {
+    counter-increment: doc; position: relative; padding: var(--s3) 0 var(--s3) 36px;
+    border-bottom: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text); line-height: 1.5;
   }
-  .doc-option-num {
-    font-family: var(--serif);
-    font-size: 18px;
-    font-weight: 300;
-    color: rgba(245,240,232,.3);
-    flex-shrink: 0;
-    margin-top: -2px;
-    min-width: 20px;
+  .verif-docs li:last-child { border-bottom: 0; }
+  .verif-docs li::before {
+    content: counter(doc); position: absolute; left: 0; top: var(--s3);
+    font-family: var(--serif); font-size: var(--fs-lg); color: var(--text-3); line-height: 1.1;
   }
-
   .upload-zone {
-    border: 1px dashed rgba(245,240,232,.2);
-    border-radius: 12px;
-    padding: 28px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color .2s, background .2s;
-    position: relative;
+    display: block; position: relative; text-align: center; cursor: pointer;
+    padding: var(--s6) var(--s4); border: 1px dashed var(--border-strong); border-radius: var(--r-md);
+    background: var(--surface-2); transition: border-color .18s;
   }
-  .upload-zone:hover { border-color: rgba(245,240,232,.4); background: rgba(245,240,232,.02); }
+  .upload-zone:hover, .upload-zone:focus-within { border-color: var(--accent-line); }
+  .upload-zone:focus-within { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
   .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-  .upload-icon { margin-bottom: 10px; opacity: .4; }
-  .upload-label { font-size: 13px; color: rgba(245,240,232,.45); margin-bottom: 4px; }
-  .upload-hint  { font-size: 11px; color: rgba(245,240,232,.25); }
-  .upload-filename { font-size: 13px; color: rgb(100,210,140); margin-top: 10px; }
+  .upload-icon { color: var(--text-3); margin-bottom: var(--s2); }
+  .upload-label { font-size: var(--fs-md); color: var(--text); }
+  .upload-filename { font-size: var(--fs-sm); color: var(--ok); margin-top: var(--s2); word-break: break-all; }
+  .verif-actions { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; margin-top: var(--s4); }
+  .verif-privado { margin-top: var(--s4); }
+  .verif-skip { margin: var(--s4) 0 0 calc(-1 * var(--s3)); }
+  @media (max-width: 900px) {
+    .verif-actions .ui-btn-primary { flex: 1 1 100%; }
+  }
 </style>
 </head>
 <body>
 
-
-<div class="auth-page">
-  <div class="auth-card">
-
-    <div class="auth-logo">
-      <a href="/" style="text-decoration:none">
-        <svg width="120" viewBox="0 0 120 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="11" cy="18" r="10" fill="#C4622D"/>
-          <circle cx="19" cy="18" r="10" fill="#F5F0E8" fill-opacity="0.1" stroke="#F5F0E8" stroke-width="0.8"/>
-          <text x="34" y="24" font-family="'Cormorant Garamond',Georgia,serif" font-size="22" font-weight="300" letter-spacing="-1" fill="#F5F0E8">yumlist</text>
-        </svg>
-      </a>
-    </div>
-
-    <div class="page-label" id="page-label">Paso 2 de 2</div>
-    <h1 class="auth-title">Verifica tu identidad.</h1>
-    <p class="auth-sub">Sube un documento que acredite que el restaurante es tuyo: el CIF, la licencia de actividad o cualquier documento oficial donde aparezca el nombre del negocio.</p>
-    <p class="auth-sub">Lo revisamos a mano en menos de 48 horas. Mientras tanto puedes seguir configurando todo — tu perfil solo será visible públicamente cuando lo aprobemos.</p>
-    <p class="auth-sub">Este documento no lo ve nadie más que nosotros. No aparece en tu perfil ni se comparte.</p>
-
-    <!-- Doc options -->
-    <p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">Documentos válidos</p>
-    <div class="doc-option">
-      <span class="doc-option-num">1</span>
-      <span>Modelo 036 o 037 de Hacienda (alta en el censo de empresarios)</span>
-    </div>
-    <div class="doc-option">
-      <span class="doc-option-num">2</span>
-      <span>Escritura de constitución de la sociedad o contrato de arrendamiento del local</span>
-    </div>
-    <div class="doc-option">
-      <span class="doc-option-num">3</span>
-      <span>Cualquier documento oficial con CIF y nombre del titular visible</span>
-    </div>
-
-    <div style="height:24px"></div>
-
-    <div id="alert-container"></div>
-    <div id="status-box" style="display:none"></div>
-    <div id="success-msg" style="display:none">
-      <div class="alert alert-success" style="margin-bottom:24px">
-        Documento recibido. Revisaremos tu solicitud en 24–48h y te avisaremos por email.
+<div class="app-layout">
+  <div id="sidebar-mount"></div>
+  <main class="main-content">
+    <div class="verif" id="content">
+      <header class="verif-head">
+        <div class="ui-eyebrow">Verificación</div>
+        <h1 class="ui-h1">Verifica que el restaurante es tuyo</h1>
+      </header>
+      <div class="verif-intro">
+        <p class="ui-text">Sube un documento oficial donde aparezca el nombre del negocio: el CIF, la licencia de actividad o similar.</p>
+        <p class="ui-text">Lo revisamos a mano en menos de 48 horas. Mientras tanto puedes seguir configurando todo: tu perfil y tu carta serán públicos cuando lo aprobemos.</p>
       </div>
-      <a href="/business/dashboard" class="btn-ghost" style="width:100%;justify-content:center;" id="success-continue-link">Ir al dashboard →</a>
-    </div>
 
-    <div id="upload-section">
-      <div class="upload-zone" id="upload-zone">
-        <input type="file" id="doc-file" accept=".pdf,.jpg,.jpeg,.png,.heic" required>
-        <div class="upload-icon">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
+      <div id="status-box" style="display:none"></div>
+      <div id="success-msg" style="display:none">
+        <div class="alert alert-success" style="margin-bottom:var(--s4)">
+          Documento recibido. Revisaremos tu solicitud en 24–48h y te avisaremos por email.
         </div>
-        <div class="upload-label">Sube tu documento aquí</div>
-        <div class="upload-hint">PDF, JPG o PNG — máx. 10 MB</div>
-        <div class="upload-filename" id="filename-display"></div>
+        <a href="/business/dashboard" class="ui-btn ui-btn-primary" id="success-continue-link">Ir al dashboard →</a>
       </div>
 
-      <button class="btn-primary" id="upload-btn" style="margin-top:16px" disabled>Enviar documento</button>
-    </div>
+      <section class="ui-card" id="upload-section" aria-labelledby="docs-titulo">
+        <h2 class="ui-h3" id="docs-titulo">Documentos válidos</h2>
+        <ol class="verif-docs">
+          <li>Modelo 036 o 037 de Hacienda (alta en el censo de empresarios)</li>
+          <li>Escritura de constitución de la sociedad o contrato de arrendamiento del local</li>
+          <li>Cualquier documento oficial con CIF y nombre del titular visible</li>
+        </ol>
 
-    <div style="margin-top:20px;text-align:center;display:flex;flex-direction:column;gap:8px">
-      <a href="/business/dashboard" class="auth-link" style="font-size:12px" id="skip-link">Saltar por ahora e ir al dashboard</a>
-      <a href="/business/ayuda" target="_blank" rel="noopener" class="auth-link" style="font-size:12px;color:rgba(245,240,232,.35)" id="help-link" hidden>Preguntas frecuentes ↗</a>
-    </div>
+        <label class="upload-zone" id="upload-zone">
+          <input type="file" id="doc-file" accept=".pdf,.jpg,.jpeg,.png,.heic" required aria-describedby="upload-hint">
+          <div class="upload-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="upload-label">Elige el documento</div>
+          <div class="ui-hint" id="upload-hint">PDF, JPG o PNG · máximo 10 MB</div>
+          <div class="upload-filename" id="filename-display"></div>
+        </label>
 
-  </div>
+        <div class="verif-actions">
+          <button type="button" class="ui-btn ui-btn-primary" id="upload-btn" disabled>Enviar documento</button>
+          <div class="ui-msg" id="upload-msg" aria-live="polite"></div>
+        </div>
+        <p class="ui-hint verif-privado">Este documento solo lo vemos nosotros: no aparece en tu perfil ni se comparte.</p>
+      </section>
+
+      <a href="/business/dashboard" class="ui-btn ui-btn-quiet verif-skip" id="skip-link" hidden>Saltar por ahora</a>
+    </div>
+  </main>
 </div>
 
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
@@ -156,9 +131,9 @@
 
     if (existing.status === 'pending') {
       statusBox.innerHTML = `
-        <div class="alert alert-info" style="margin-bottom:24px">
+        <div class="alert alert-info" style="margin-bottom:var(--s4)">
           Ya tienes un documento enviado el ${formatDate(existing.created_at)} — lo estamos revisando. Te avisaremos por email en 24–48h.
-          <a href="#" id="show-reupload" class="auth-link" style="display:block;margin-top:8px;font-size:12px">¿Necesitas subir otro documento? →</a>
+          <a href="#" id="show-reupload" class="ui-link" style="display:block;margin-top:var(--s2)">¿Necesitas subir otro documento? →</a>
         </div>`;
       statusBox.style.display = 'block';
       uploadSection.style.display = 'none';
@@ -169,8 +144,8 @@
       });
     } else if (existing.status === 'approved') {
       statusBox.innerHTML = `
-        <div class="alert alert-success" style="margin-bottom:24px">Tu documentación ya está verificada.</div>
-        <a href="${continueUrl()}" class="btn-ghost" style="width:100%;justify-content:center;">${onboarding ? 'Continuar →' : 'Ir al dashboard →'}</a>`;
+        <div class="alert alert-success" style="margin-bottom:var(--s4)">Tu documentación ya está verificada.</div>
+        <a href="${continueUrl()}" class="ui-btn">${onboarding ? 'Continuar →' : 'Ir al dashboard →'}</a>`;
       statusBox.style.display = 'block';
       uploadSection.style.display = 'none';
     } else if (existing.status === 'rejected') {
@@ -178,7 +153,7 @@
         ? `<br><br>Motivo: &ldquo;${esc(existing.admin_note)}&rdquo;`
         : '';
       statusBox.innerHTML = `
-        <div class="alert alert-warning" style="margin-bottom:24px">
+        <div class="alert alert-warning" style="margin-bottom:var(--s4)">
           No pudimos verificar tu último documento (enviado el ${formatDate(existing.created_at)}).${noteHtml}<br><br>Puedes intentarlo de nuevo abajo.
         </div>`;
       statusBox.style.display = 'block';
@@ -192,16 +167,18 @@
     if (!auth) return;
     businessId = auth.session.user.id;
 
+    // En el onboarding, la barra de pasos (con "Preguntas frecuentes"); fuera, el menú
+    // del panel como en cualquier otra página: no hace falta un "volver".
     if (onboarding) {
-      const idx = ONBOARDING_STEPS.findIndex(s => s.key === 'verificacion');
-      document.getElementById('page-label').textContent = `Paso ${idx + 1} de ${ONBOARDING_STEPS.length}`;
+      renderOnboardingChrome('sidebar-mount', 'verificacion');
       const skip = document.getElementById('skip-link');
-      skip.textContent = 'Saltar por ahora';
+      skip.hidden = false;
       skip.href = continueUrl();
       skip.addEventListener('click', () => markVerificacionSkipped(businessId));
-      document.getElementById('help-link').hidden = false;
       document.getElementById('success-continue-link').textContent = 'Continuar →';
       document.getElementById('success-continue-link').href = continueUrl();
+    } else {
+      document.getElementById('sidebar-mount').innerHTML = buildSidebar(auth.account, '/business/verificacion');
     }
 
     await renderExistingState();
@@ -221,21 +198,21 @@
     // Upload
     uploadBtn.addEventListener('click', async () => {
       const file    = fileInput.files[0];
-      const alerts  = document.getElementById('alert-container');
-      alerts.innerHTML = '';
+      const msg     = document.getElementById('upload-msg');
+      mensajeGuardar(msg, '');
 
       if (!file) return;
       const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/heic'];
       if (!allowedTypes.includes(file.type)) {
-        alerts.innerHTML = '<div class="alert alert-error">Formato no válido. Usa PDF, JPG o PNG.</div>';
+        mensajeGuardar(msg, 'Formato no válido. Usa PDF, JPG o PNG.', 'error');
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
-        alerts.innerHTML = '<div class="alert alert-error">El archivo supera los 10 MB.</div>';
+        mensajeGuardar(msg, 'El archivo supera los 10 MB.', 'error');
         return;
       }
 
-      uploadBtn.textContent = 'Subiendo...';
+      uploadBtn.textContent = 'Subiendo…';
       uploadBtn.disabled    = true;
 
       const ext      = file.name.split('.').pop().toLowerCase();
@@ -247,7 +224,7 @@
         .upload(path, file, { upsert: false });
 
       if (storageError) {
-        alerts.innerHTML = `<div class="alert alert-error">${esc(traducirError(storageError, 'No hemos podido subir el documento. Inténtalo de nuevo.'))}</div>`;
+        mensajeGuardar(msg, traducirError(storageError, 'No hemos podido subir el documento. Inténtalo de nuevo.'), 'error');
         uploadBtn.textContent = 'Enviar documento';
         uploadBtn.disabled    = false;
         return;
@@ -261,7 +238,7 @@
       });
 
       if (insertError) {
-        alerts.innerHTML = `<div class="alert alert-error">${esc(traducirError(insertError, 'No hemos podido registrar el documento. Inténtalo de nuevo.'))}</div>`;
+        mensajeGuardar(msg, traducirError(insertError, 'No hemos podido registrar el documento. Inténtalo de nuevo.'), 'error');
         uploadBtn.textContent = 'Enviar documento';
         uploadBtn.disabled    = false;
         return;
