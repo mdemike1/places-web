@@ -154,12 +154,9 @@ async function init() {
     topDishes = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 8);
   }
 
-  // Saved posts (Quiero ir) — Pro only
-  let quieroIr = 0;
-  if (isPro && posts.length > 0) {
-    const { data: saves } = await sb.from('saved_posts').select('user_id').in('post_id', posts.map(p => p.id));
-    quieroIr = saves ? new Set(saves.map(s => s.user_id)).size : 0;
-  }
+  // "Quiero ir" — Pro. Calculado en el servidor (contar_quiero_ir); null si la
+  // función aún no existe, y entonces la sección no se pinta (antes salía 0 siempre).
+  const quieroIr = isPro ? await contarQuieroIr(account.id) : null;
 
   // ── Premium metrics ───────────────────────────────────────────────────────
 
@@ -350,20 +347,15 @@ async function init() {
       </div>
     `)}
 
-    <!-- PRO: Quiero ir + alertas -->
-    ${lockedSection('Quiero ir y alertas', 'pro', `
-      <div class="stats-grid" style="margin-bottom:16px">
+    <!-- PRO: Quiero ir (solo si contar_quiero_ir ya existe) -->
+    ${isPro && quieroIr != null ? lockedSection('Quiero ir', 'pro', `
+      <div class="stats-grid" style="margin-bottom:0">
         <div class="stat-card">
-          <div class="stat-label">Personas que te quieren visitar</div>
+          <div class="stat-label">Veces que han guardado una publicación sobre ti</div>
           <div class="stat-value">${quieroIr}</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:rgba(245,240,232,.5)">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-          <input type="checkbox" id="notif-toggle" style="cursor:pointer"> Activar alertas en tiempo real (notificaciones del navegador)
-        </label>
-      </div>
-    `)}
+    `) : ''}
 
     <!-- PREMIUM: Embajadores -->
     ${lockedSection('Embajadores', 'premium', isPrem ? `
@@ -426,17 +418,6 @@ async function init() {
       }
     }
   });
-
-  // Notification toggle (Pro only, if unlocked)
-  const notifToggle = document.getElementById('notif-toggle');
-  if (notifToggle) {
-    notifToggle.addEventListener('change', async () => {
-      if (notifToggle.checked) {
-        const permission = await Notification.requestPermission();
-        if (permission !== 'granted') { notifToggle.checked = false; }
-      }
-    });
-  }
 
   initTourForPage(account);
 }

@@ -297,6 +297,56 @@ async function doSignOut() {
   window.location.replace('/business/login');
 }
 
+// ── Estado de verificación ────────────────────────────────────────────────────
+// Aviso del panel según el estado real: rechazado (con el motivo, si lo hay),
+// pendiente con documento enviado, o pendiente sin documento. Antes un rechazado
+// veía "Tu cuenta está pendiente de verificación".
+async function bannerVerificacion(account) {
+  if (!account || account.status === 'verified') return '';
+  const ultimo = datosOError(await sb
+    .from('business_verification_docs')
+    .select('status, admin_note, created_at')
+    .eq('business_id', account.id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle(), 'tu verificación');
+
+  if (account.status === 'rejected') {
+    const motivo = ultimo?.admin_note ? `<br><span style="display:block;margin-top:6px">Motivo: «${esc(ultimo.admin_note)}»</span>` : '';
+    return `<div class="alert alert-error" style="margin-bottom:24px" role="status">
+      <strong>No hemos podido verificar tu restaurante.</strong>${motivo}
+      <span style="display:block;margin-top:8px">Puedes subir otro documento o escribirnos a
+      <a href="mailto:hola@yumlist.app" class="auth-link">hola@yumlist.app</a> y lo vemos contigo.</span>
+      <a href="/business/verificacion" class="auth-link" style="display:inline-block;margin-top:8px">Subir otro documento →</a>
+    </div>`;
+  }
+  if (ultimo && ultimo.status === 'pending') {
+    return `<div class="alert alert-info" style="margin-bottom:24px" role="status">
+      <strong>Estamos revisando tu documento.</strong> Te avisaremos por email, normalmente en menos de 48 horas.
+      Hasta entonces, tu carta y tu perfil no son públicos.
+    </div>`;
+  }
+  return `<div class="alert alert-warning" style="margin-bottom:24px" role="status">
+    <strong>Falta verificar que el restaurante es tuyo.</strong> Hasta entonces, tu carta y tu perfil no son públicos.
+    <a href="/business/verificacion" class="auth-link" style="margin-left:8px">Subir documento →</a>
+  </div>`;
+}
+
+// ── "Quiero ir" ───────────────────────────────────────────────────────────────
+// Total de guardados de los posts que salen en la carta pública, calculado en el
+// servidor por contar_quiero_ir (migración 20261208130000 en yumlist-app). No se lee
+// saved_posts: su RLS solo deja ver los guardados propios y salía siempre 0.
+// Devuelve null si la función no existe todavía o falla: el panel oculta la cifra.
+async function contarQuieroIr(businessId) {
+  try {
+    const { data, error } = await sb.rpc('contar_quiero_ir', { p_business_id: businessId });
+    if (error || typeof data !== 'number') return null;
+    return data;
+  } catch (_) {
+    return null;
+  }
+}
+
 // ── Geo ───────────────────────────────────────────────────────────────────────
 
 // DUPLICADO-HAVERSINE: esta formula existe tambien en otros 4 sitios
