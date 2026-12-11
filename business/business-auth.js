@@ -694,9 +694,10 @@ function startOfMonth() {
 }
 
 // Average of array, rounded to 1 decimal
+// Media para mostrar, con coma decimal ("6,9"). Solo se pinta: no se compara.
 function avg(arr) {
   if (!arr.length) return '—';
-  return (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1);
+  return (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1).replace('.', ',');
 }
 
 // En Node (tests) se exportan las funciones puras; en el navegador `module` no existe.
