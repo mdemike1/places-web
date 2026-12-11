@@ -1178,6 +1178,9 @@ textarea.form-input { resize: vertical; min-height: 90px; }
 .ui-list-row:last-child { border-bottom: 0; }
 .ui-thumb { width: 64px; height: 64px; border-radius: var(--r-sm); object-fit: cover; background: linear-gradient(135deg, #5a3b2a, #2a1d16); }
 
+/* Texto solo para lectores de pantalla */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 /* Rejilla de dos columnas que pasa a una en móvil */
 .ui-grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--s5); align-items: start; }
 @media (max-width: 900px) {

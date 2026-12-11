@@ -25,6 +25,13 @@ function copyPublicLink(businessId) {
   }
 }
 
+// "QR descargado" se recuerda en este navegador (no hay columna para ello): lo usa
+// el panel de inicio para no seguir pidiéndolo. En otro dispositivo se volverá a
+// sugerir una vez; descargarlo dos veces no hace daño.
+function qrDescargadoKey(businessId) { return `yumlist_qr_descargado_${businessId}`; }
+function marcaQrDescargado(businessId) { try { localStorage.setItem(qrDescargadoKey(businessId), '1'); } catch (_) {} }
+function qrDescargado(businessId) { try { return localStorage.getItem(qrDescargadoKey(businessId)) === '1'; } catch (_) { return false; } }
+
 function downloadQR(businessId) {
   // Comprobación explícita: si el CDN falla o tarda, esto evita un error mudo
   // en consola y le dice al dueño qué hacer.
@@ -40,6 +47,7 @@ function downloadQR(businessId) {
     link.download = `yumlist-qr-${businessId}.gif`; // qrcode-generator produce GIF (sin canvas), no PNG — perfecto para blanco y negro, sin pérdida
     link.href = qr.createDataURL(10, 4);
     link.click();
+    marcaQrDescargado(businessId);
   } catch (e) {
     alert('No se pudo generar el QR: ' + e.message);
   }
