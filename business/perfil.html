@@ -940,7 +940,7 @@ function buildPreviewHTML({ name, description, cuisine, schedule, booking, insta
   // Header
   const header = `
     <div style="padding:20px 20px 16px;">
-      <div style="font-family:'DM Sans',sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#B89F87;margin-bottom:8px;">RESTAURANTE VERIFICADO</div>
+      <div style="font-family:'DM Sans',sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#B89F87;margin-bottom:8px;">${bizAccount?.status === 'verified' ? 'RESTAURANTE VERIFICADO' : 'VISTA PREVIA · AÚN NO ES PÚBLICO'}</div>
       <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;color:#F5F0E8;font-weight:300;letter-spacing:-0.5px;line-height:1.15;${cuisine ? 'margin-bottom:6px;' : ''}">${esc(displayName)}</div>
       ${cuisine ? `<div style="font-family:'DM Sans',sans-serif;font-size:14px;color:#B89F87;">${esc(cuisine)}</div>` : ''}
     </div>`;

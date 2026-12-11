@@ -51,9 +51,9 @@
     <div class="verif" id="content">
       <header class="verif-head">
         <div class="ui-eyebrow">Verificación</div>
-        <h1 class="ui-h1">Verifica que el restaurante es tuyo</h1>
+        <h1 class="ui-h1" id="verif-titulo">Verifica que el restaurante es tuyo</h1>
       </header>
-      <div class="verif-intro">
+      <div class="verif-intro" id="verif-intro">
         <p class="ui-text">Sube un documento oficial donde aparezca el nombre del negocio: el CIF, la licencia de actividad o similar.</p>
         <p class="ui-text">Lo revisamos a mano en menos de 48 horas. Mientras tanto puedes seguir configurando todo: tu perfil y tu carta serán públicos cuando lo aprobemos.</p>
       </div>
@@ -61,9 +61,9 @@
       <div id="status-box" style="display:none"></div>
       <div id="success-msg" style="display:none">
         <div class="alert alert-success" style="margin-bottom:var(--s4)">
-          Documento recibido. Revisaremos tu solicitud en 24–48h y te avisaremos por email.
+          Documento recibido. Lo revisamos en menos de 48 horas y te avisaremos por email.
         </div>
-        <a href="/business/dashboard" class="ui-btn ui-btn-primary" id="success-continue-link">Ir al dashboard →</a>
+        <a href="/business/dashboard" class="ui-btn ui-btn-primary" id="success-continue-link">Ir al panel →</a>
       </div>
 
       <section class="ui-card" id="upload-section" aria-labelledby="docs-titulo">
@@ -132,22 +132,22 @@
     if (existing.status === 'pending') {
       statusBox.innerHTML = `
         <div class="alert alert-info" style="margin-bottom:var(--s4)">
-          Ya tienes un documento enviado el ${formatDate(existing.created_at)} — lo estamos revisando. Te avisaremos por email en 24–48h.
+          Nos llegó tu documento el ${formatDate(existing.created_at)} y lo estamos revisando. Te avisaremos por email en menos de 48 horas.
           <a href="#" id="show-reupload" class="ui-link" style="display:block;margin-top:var(--s2)">¿Necesitas subir otro documento? →</a>
         </div>`;
       statusBox.style.display = 'block';
       uploadSection.style.display = 'none';
+      document.getElementById('verif-titulo').textContent = 'Estamos revisando tu documento';
+      document.getElementById('verif-intro').hidden = true;
       document.getElementById('show-reupload').addEventListener('click', e => {
         e.preventDefault();
         statusBox.style.display = 'none';
         uploadSection.style.display = 'block';
+        document.getElementById('verif-titulo').textContent = 'Sube otro documento';
       });
     } else if (existing.status === 'approved') {
-      statusBox.innerHTML = `
-        <div class="alert alert-success" style="margin-bottom:var(--s4)">Tu documentación ya está verificada.</div>
-        <a href="${continueUrl()}" class="ui-btn">${onboarding ? 'Continuar →' : 'Ir al dashboard →'}</a>`;
-      statusBox.style.display = 'block';
-      uploadSection.style.display = 'none';
+      mostrarVerificado();
+      return;
     } else if (existing.status === 'rejected') {
       const noteHtml = existing.admin_note
         ? `<br><br>Motivo: &ldquo;${esc(existing.admin_note)}&rdquo;`
@@ -159,6 +159,17 @@
       statusBox.style.display = 'block';
       // El formulario se queda visible: en rechazo, reenviar es la acción esperada.
     }
+  }
+
+  function mostrarVerificado() {
+    document.getElementById('verif-titulo').textContent = 'Tu restaurante está verificado';
+    document.getElementById('verif-intro').innerHTML =
+      '<p class="ui-text">Tu carta y tu perfil son públicos. Si cambias de titular o de local, escríbenos a <a href="mailto:hola@yumlist.app" class="ui-link" style="font-size:inherit">hola@yumlist.app</a>.</p>';
+    document.getElementById('upload-section').style.display = 'none';
+    document.getElementById('skip-link').hidden = true;
+    const box = document.getElementById('status-box');
+    box.innerHTML = `<a href="${continueUrl()}" class="ui-btn ui-btn-primary">${onboarding ? 'Continuar →' : 'Ir al panel →'}</a>`;
+    box.style.display = 'block';
   }
 
   async function init() {
@@ -179,6 +190,13 @@
       document.getElementById('success-continue-link').href = continueUrl();
     } else {
       document.getElementById('sidebar-mount').innerHTML = buildSidebar(auth.account, '/business/verificacion');
+    }
+
+    // Verificado (aunque no haya documento: la cuenta manda): ni lista de documentos
+    // ni "saltar por ahora" (A17).
+    if (auth.account?.status === 'verified') {
+      mostrarVerificado();
+      return;
     }
 
     await renderExistingState();
