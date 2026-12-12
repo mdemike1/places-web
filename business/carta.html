@@ -804,7 +804,7 @@ async function saveItem(sectionId, existingItemId) {
   let nuevaRuta = null;
   if (formState.photoFile) {
     nuevaRuta = rutaFotoPlato(account.id, id);
-    const { error: upErr } = await sb.storage.from('business-docs').upload(nuevaRuta, formState.photoFile, { upsert: false, contentType: 'image/jpeg' });
+    const { error: upErr } = await sb.storage.from('business-docs').upload(nuevaRuta, formState.photoFile, { upsert: false, contentType: 'image/jpeg', cacheControl: '31536000' });   // ruta versionada: caché de un año
     if (upErr) { fallo(traducirError(upErr, 'No hemos podido subir la foto. Inténtalo de nuevo.')); return; }
     photo_url = sb.storage.from('business-docs').getPublicUrl(nuevaRuta).data.publicUrl;
   }

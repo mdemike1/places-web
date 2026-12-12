@@ -17,6 +17,12 @@ const FOTO_MAX_ORIGINAL_BYTES = 30 * 1024 * 1024;   // el original; lo subido es
 // entrega la foto ya convertida a JPEG.
 const FOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
 
+// Versión "cabecera" de las fotos del local: la que enseñan /r/:id y /n/:id arriba,
+// en una franja de 150-230 px de alto. Recortada a esa forma (8:3) y más comprimida,
+// pesa una fracción de la foto entera. Sin Image Transformations (no está en el plan
+// gratuito de Supabase) se prepara aquí, al subir.
+const CABECERA = { ancho: 960, alto: 360, calidad: 0.72 };   // ~60-70 KB; la franja mide 390-1440 × 150-230 px, bajo un velo oscuro
+
 class ErrorFoto extends Error {
   constructor(mensaje) { super(mensaje); this.name = 'ErrorFoto'; }
 }
@@ -39,9 +45,37 @@ function rutaFotoPlato(businessId, itemId, ahoraMs) {
   return `${businessId}/carta/${itemId}-${ahoraMs ?? Date.now()}.jpg`;
 }
 
-/** Ruta de una foto del local: {negocio}/photos/{marca de tiempo}_{aleatorio}.jpg */
+/**
+ * Ruta de una foto del local: {negocio}/photos/{marca de tiempo}_{aleatorio}-v2.jpg.
+ * "-v2" dice que a su lado está su versión de cabecera (rutaCabecera): las páginas
+ * públicas lo saben por el nombre, sin preguntar a la base de datos.
+ */
 function rutaFotoLocal(businessId, ahoraMs, aleatorio) {
-  return `${businessId}/photos/${ahoraMs ?? Date.now()}_${aleatorio ?? Math.random().toString(36).slice(2)}.jpg`;
+  return `${businessId}/photos/${ahoraMs ?? Date.now()}_${aleatorio ?? Math.random().toString(36).slice(2)}-v2.jpg`;
+}
+
+/** Ruta de la versión de cabecera de una foto "-v2"; null en las anteriores (no la tienen). */
+function rutaCabecera(ruta) {
+  return /-v2\.jpg$/.test(String(ruta || '')) ? String(ruta).replace(/-v2\.jpg$/, '-v2-cabecera.jpg') : null;
+}
+
+/** Las rutas que hay que borrar de Storage al quitar estas fotos (con su cabecera, si la tienen). */
+function rutasConCabecera(rutas) {
+  return [...new Set((rutas || []).flatMap(r => [r, rutaCabecera(r)].filter(Boolean)))];
+}
+
+/**
+ * Recorte centrado a la forma de la cabecera (8:3) y tamaño final: como mucho 960×360,
+ * sin ampliar una foto pequeña. Devuelve { sx, sy, sw, sh, ancho, alto }.
+ */
+function medidasCabecera(ancho, alto) {
+  if (!(ancho > 0) || !(alto > 0)) return { sx: 0, sy: 0, sw: 0, sh: 0, ancho: 0, alto: 0 };
+  const forma = CABECERA.ancho / CABECERA.alto;
+  let sw = ancho, sh = Math.round(ancho / forma);
+  if (sh > alto) { sh = alto; sw = Math.round(alto * forma); }
+  const sx = Math.round((ancho - sw) / 2), sy = Math.round((alto - sh) / 2);
+  const k = Math.min(1, CABECERA.ancho / sw);
+  return { sx, sy, sw, sh, ancho: Math.round(sw * k), alto: Math.round(sh * k) };
 }
 
 /**
@@ -108,9 +142,29 @@ async function prepararFoto(file) {
   return new File([blob], 'foto.jpg', { type: 'image/jpeg' });
 }
 
+/** La versión de cabecera (File JPEG) de una foto ya elegida. */
+async function prepararCabecera(file) {
+  const abierta = await abrirImagen(file);
+  if (!abierta || !abierta.ancho || !abierta.alto) throw new ErrorFoto('No hemos podido preparar la foto. Prueba con otra.');
+  const m = medidasCabecera(abierta.ancho, abierta.alto);
+  const canvas = document.createElement('canvas');
+  canvas.width = m.ancho;
+  canvas.height = m.alto;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, m.ancho, m.alto);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(abierta.fuente, m.sx, m.sy, m.sw, m.sh, 0, 0, m.ancho, m.alto);
+  abierta.cerrar();
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', CABECERA.calidad));
+  if (!blob) throw new ErrorFoto('No hemos podido preparar la foto. Inténtalo de nuevo.');
+  return new File([blob], 'cabecera.jpg', { type: 'image/jpeg' });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    FOTO_LADO_MAX, FOTO_CALIDAD_JPEG, FOTO_ACCEPT,
+    FOTO_LADO_MAX, FOTO_CALIDAD_JPEG, FOTO_ACCEPT, CABECERA,
     medidasRedimension, rutaFotoPlato, rutaFotoLocal, fotosTrasGuardar,
+    rutaCabecera, rutasConCabecera, medidasCabecera,
   };
 }
