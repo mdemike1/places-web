@@ -1350,6 +1350,21 @@ textarea.ui-input { min-height: 104px; resize: vertical; line-height: 1.5; paddi
 /* El interruptor se ve con el teclado */
 .toggle input:focus-visible + .toggle-slider { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
 
+/* Esqueleto: la forma de la página mientras llegan los datos (en vez de "Cargando…"). */
+@keyframes sk-brillo { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.sk {
+  background: linear-gradient(90deg, var(--surface-1) 25%, var(--surface-2) 50%, var(--surface-1) 75%);
+  background-size: 200% 100%; animation: sk-brillo 1.4s ease-in-out infinite; border-radius: var(--r-sm);
+}
+.sk-pagina { max-width: 960px; }
+.sk-eyebrow { width: 96px; height: 12px; margin-bottom: var(--s3); }
+.sk-titulo { width: min(340px, 75%); height: 36px; margin-bottom: var(--s6); }
+.sk-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s4); }
+.sk-tarjeta { height: 124px; border-radius: var(--r-lg); }
+.sk-bloque { height: 200px; border-radius: var(--r-lg); margin-top: var(--s4); }
+.sk-fila { height: 68px; border-radius: var(--r-md); margin-top: var(--s2); }
+@media (max-width: 900px) { .sk-rejilla { grid-template-columns: 1fr 1fr; } }
+
 /* ─── Accesibilidad: movimiento reducido ─────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

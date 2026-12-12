@@ -57,3 +57,23 @@ test('formatoDuracion', () => {
   assert.equal(formatoDuracion(150), '3 min');
   assert.equal(formatoDuracion(null), '—');
 });
+
+// El "ya tiene platos" se guarda por sesión y se olvida al cerrar sesión o al borrar.
+test('estado del onboarding en sessionStorage', () => {
+  const datos = new Map();
+  global.sessionStorage = {
+    getItem: k => (datos.has(k) ? datos.get(k) : null), setItem: (k, v) => datos.set(k, String(v)),
+    removeItem: k => datos.delete(k), key: i => [...datos.keys()][i] ?? null,
+    get length() { return datos.size; },
+  };
+  const { tienePlatoGuardado, guardarTienePlato, olvidarEstadoOnboarding } = require('../business/business-auth.js');
+  assert.equal(tienePlatoGuardado('a'), false);
+  guardarTienePlato('a'); guardarTienePlato('b');
+  sessionStorage.setItem('otra_cosa', 'x');
+  assert.equal(tienePlatoGuardado('a'), true);
+  olvidarEstadoOnboarding();
+  assert.equal(tienePlatoGuardado('a'), false);
+  assert.equal(tienePlatoGuardado('b'), false);
+  assert.equal(sessionStorage.getItem('otra_cosa'), 'x');   // solo lo suyo
+  delete global.sessionStorage;
+});

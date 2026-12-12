@@ -6,7 +6,12 @@
 <title>Métricas — Yumlist Negocios</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230e0d0c' rx='8'/><circle cx='11' cy='16' r='8' fill='%23C4622D'/><circle cx='19' cy='16' r='8' fill='%23F5F0E8' fill-opacity='0.15'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://klkksarpfcohfqirxwoe.supabase.co" crossorigin>
+<!-- Las fuentes no bloquean el primer pintado: se ve el texto con la de sistema y cambia al llegar (display=swap). -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap"></noscript>
 <link rel="stylesheet" href="business.css">
 <style>
   .metricas { max-width: 960px; }
@@ -33,7 +38,7 @@
 <div class="app-layout">
   <div id="sidebar-mount"></div>
   <main class="main-content" id="content">
-    <div class="loading">Cargando métricas…</div>
+    <div class="sk-pagina" aria-busy="true"><span class="visually-hidden">Cargando…</span><div class="sk sk-eyebrow"></div><div class="sk sk-titulo"></div><div class="sk-rejilla"><div class="sk sk-tarjeta"></div><div class="sk sk-tarjeta"></div><div class="sk sk-tarjeta"></div><div class="sk sk-tarjeta"></div></div><div class="sk sk-bloque"></div></div>
   </main>
 </div>
 
@@ -53,7 +58,33 @@ async function init() {
   const isPro  = plan === 'pro' || plan === 'premium';
   const isPrem = plan === 'premium';
 
-  const posts = await fetchRestaurantPosts(account);
+  // Todas las consultas de la página a la vez: ninguna depende de otra (antes iban
+  // una detrás de otra, hasta 5 seguidas). Las de un plan superior ni se lanzan.
+  const verificado = account.status === 'verified';
+  const now = new Date();
+  const cartaMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const [posts, cartaPageViewsRes, cartaAllEventsRes, quieroIr, nearbyRes] = await Promise.all([
+    fetchRestaurantPosts(account),
+    sb.from('carta_events')
+      .select('visitor_hash')
+      .eq('business_id', account.id)
+      .eq('event_type', 'page_view')
+      .gte('created_at', cartaMonthStart)
+      .limit(5000),
+    isPro ? sb.from('carta_events')
+      .select('event_type, metadata')
+      .eq('business_id', account.id)
+      .gte('created_at', cartaMonthStart)
+      .limit(5000) : null,
+    // "Quiero ir" solo cuenta si el restaurante está verificado (contar_quiero_ir).
+    verificado ? contarQuieroIr(account.id) : null,
+    // Comparativa con la zona (500 m), solo Premium.
+    isPrem && account?.lat && account?.lng ? sb.from('posts')
+      .select('lat,lng,rating_food,nota_comida,nota,rating_service,nota_servicio,rating_price,nota_precio')
+      .gte('lat', account.lat - 0.0045).lte('lat', account.lat + 0.0045)
+      .gte('lng', account.lng - 0.0045).lte('lng', account.lng + 0.0045)
+      .limit(200) : null,
+  ]);
 
   // ── Free metrics ──────────────────────────────────────────────────────────
 
@@ -74,7 +105,6 @@ async function init() {
   const overallAvg = avg(allRatings);
 
   // Last 6 months data for line chart
-  const now = new Date();
   const months = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
     return { label: d.toLocaleDateString('es-ES', { month: 'short' }), start: d, end: new Date(d.getFullYear(), d.getMonth() + 1, 0) };
@@ -93,24 +123,13 @@ async function init() {
   // persona cuenta una vez por cada día que vuelve, no una vez al mes (A13). El desglose completo es Pro y, como el resto
   // de esta página, si el plan no lo permite, ni se pide.
 
-  const cartaMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-
-  const cartaPageViews = datosOError(await sb.from('carta_events')
-    .select('visitor_hash')
-    .eq('business_id', account.id)
-    .eq('event_type', 'page_view')
-    .gte('created_at', cartaMonthStart)
-    .limit(5000), 'las visitas a tu carta');
+  const cartaPageViews = datosOError(cartaPageViewsRes, 'las visitas a tu carta');
   const cartaUniqueVisitors = new Set((cartaPageViews ?? []).map(r => r.visitor_hash)).size;
 
   let cartaTotalViews = 0, cartaYumlistClicks = 0, cartaAvgDurationSec = null;
   let cartaMenuBreakdown = [], cartaItemBreakdown = [];
   if (isPro) {
-    const cartaAllEvents = datosOError(await sb.from('carta_events')
-      .select('event_type, metadata')
-      .eq('business_id', account.id)
-      .gte('created_at', cartaMonthStart)
-      .limit(5000), 'el desglose de tu carta');
+    const cartaAllEvents = datosOError(cartaAllEventsRes, 'el desglose de tu carta');
     const ce = cartaAllEvents ?? [];
 
     cartaTotalViews    = ce.filter(e => e.event_type === 'page_view').length;
@@ -154,11 +173,8 @@ async function init() {
     topDishes = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 8);
   }
 
-  // "Quiero ir": en todos los planes, como en el panel de inicio. Calculado en el
-  // servidor (contar_quiero_ir); null si falla, y entonces no se pinta. Solo cuenta
-  // si el restaurante está verificado: si no, se avisa en vez de enseñar un 0.
-  const verificado = account.status === 'verified';
-  const quieroIr = verificado ? await contarQuieroIr(account.id) : null;
+  // "Quiero ir": en todos los planes, como en el panel de inicio (pedido arriba,
+  // con las demás). null si falla, y entonces no se pinta; sin verificar, se avisa.
 
   // ── Premium metrics ───────────────────────────────────────────────────────
 
@@ -172,14 +188,8 @@ async function init() {
 
   // Nearby restaurants (500m) — Premium only
   let nearbyAvg = '—';
-  if (isPrem && account?.lat && account?.lng) {
-    const delta = 0.0045; // ~500m
-    const { data: nearbyPosts, error: nearbyError } = await sb.from('posts')
-      .select('lat,lng,rating_food,nota_comida,nota,rating_service,nota_servicio,rating_price,nota_precio')
-      .gte('lat', account.lat - delta).lte('lat', account.lat + delta)
-      .gte('lng', account.lng - delta).lte('lng', account.lng + delta)
-      .limit(200);
-    datosOError({ data: nearbyPosts, error: nearbyError }, 'la comparativa con la zona');
+  if (nearbyRes) {
+    const nearbyPosts = datosOError(nearbyRes, 'la comparativa con la zona');
 
     if (nearbyPosts) {
       // Exclude own restaurant (50m)
