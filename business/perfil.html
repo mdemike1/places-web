@@ -211,6 +211,7 @@ let bizAccount   = null;
 let photoPaths   = [];   // current saved photo paths (from DB)
 let newPhotoFiles = [];  // new File objects to upload (max 3 total)
 let removePhotos  = [];  // paths to remove
+const cabeceraDe = new Map();   // foto nueva (File) → su versión de cabecera (fotos-shared.js)
 let onboarding   = false;
 
 // Coordenadas/ciudad recién geocodificadas al editar la dirección esta sesión.
@@ -503,7 +504,9 @@ async function addPhoto(e) {
   const msg = document.getElementById('save-msg');
   mensajeGuardar(msg, 'Preparando la foto…');
   try {
-    newPhotoFiles.push(await prepararFoto(file));
+    const foto = await prepararFoto(file);
+    cabeceraDe.set(foto, await prepararCabecera(file));
+    newPhotoFiles.push(foto);
     mensajeGuardar(msg, 'Foto lista. Se subirá al guardar.');
   } catch (err) {
     mensajeGuardar(msg, err instanceof ErrorFoto ? err.message : 'No hemos podido preparar la foto. Prueba con otra.', 'error');
@@ -797,12 +800,19 @@ async function saveProfile() {
 
   // 1. Subir las fotos nuevas (ya preparadas como JPEG al elegirlas).
   //    Si una falla, se borran las que ya se habían subido en este intento.
+  //    Cada foto sube con su versión de cabecera al lado (…-v2-cabecera.jpg), la que
+  //    enseñan arriba las páginas públicas. Rutas únicas: caché de un año.
   const subidas = [];
   for (const file of newPhotoFiles) {
     const path = rutaFotoLocal(bizAccount.id);
-    const { error } = await sb.storage.from('business-docs').upload(path, file, { upsert: false, contentType: 'image/jpeg' });
+    const opciones = { upsert: false, contentType: 'image/jpeg', cacheControl: '31536000' };
+    let { error } = await sb.storage.from('business-docs').upload(path, file, opciones);
+    if (!error) {
+      ({ error } = await sb.storage.from('business-docs').upload(rutaCabecera(path), cabeceraDe.get(file) || file, opciones));
+      if (error) sb.storage.from('business-docs').remove([path]);
+    }
     if (error) {
-      if (subidas.length) sb.storage.from('business-docs').remove(subidas);
+      if (subidas.length) sb.storage.from('business-docs').remove(rutasConCabecera(subidas));
       showAlert(traducirError(error, 'No hemos podido subir la foto. Inténtalo de nuevo.'), 'error');
       btn.disabled = false;
       return;
@@ -845,7 +855,7 @@ async function saveProfile() {
 
   if (updateError) {
     // No se ha guardado nada: fuera las fotos recién subidas; las de antes siguen intactas.
-    if (subidas.length) sb.storage.from('business-docs').remove(subidas);
+    if (subidas.length) sb.storage.from('business-docs').remove(rutasConCabecera(subidas));
     showAlert(traducirError(updateError, 'No hemos podido guardar los cambios. Inténtalo de nuevo.'), 'error');
     btn.disabled = false;
     return;
@@ -855,11 +865,12 @@ async function saveProfile() {
   //    onboarding la página navega justo después) pero un fallo no bloquea: como
   //    mucho queda un archivo suelto, nunca un perfil con fotos rotas.
   if (removePhotos.length) {
-    try { await sb.storage.from('business-docs').remove([...removePhotos]); } catch (_) {}
+    try { await sb.storage.from('business-docs').remove(rutasConCabecera(removePhotos)); } catch (_) {}
   }
   photoPaths = fotosFinales;
   removePhotos = [];
   newPhotoFiles = [];
+  cabeceraDe.clear();
 
   Object.assign(bizAccount, updates);
 

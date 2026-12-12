@@ -37,7 +37,7 @@ test('ruta de la foto de un plato: versionada y siempre .jpg', () => {
 });
 
 test('ruta de una foto del local: siempre .jpg', () => {
-  assert.equal(rutaFotoLocal('neg', 5, 'abc'), 'neg/photos/5_abc.jpg');
+  assert.equal(rutaFotoLocal('neg', 5, 'abc'), 'neg/photos/5_abc-v2.jpg');
 });
 
 test('fotos que se guardan: las de antes menos las quitadas más las nuevas', () => {
@@ -46,4 +46,21 @@ test('fotos que se guardan: las de antes menos las quitadas más las nuevas', ()
   assert.deepEqual(fotosTrasGuardar(actuales, quitadas, ['n.jpg']), ['a.jpg', 'c.jpg', 'n.jpg']);
   assert.deepEqual(actuales, ['a.jpg', 'b.jpg', 'c.jpg']);   // no se modifica la entrada
   assert.deepEqual(fotosTrasGuardar(null, null, null), []);
+});
+
+// Cabecera ligera de las páginas públicas: solo las fotos "-v2" la tienen.
+test('ruta de la cabecera y rutas a borrar', () => {
+  const { rutaCabecera, rutasConCabecera } = require('../business/fotos-shared.js');
+  assert.equal(rutaCabecera('neg/photos/5_abc-v2.jpg'), 'neg/photos/5_abc-v2-cabecera.jpg');
+  assert.equal(rutaCabecera('neg/photos/1776018530969_yainj5k6qvp.jpg'), null);   // las de antes
+  assert.equal(rutaCabecera(null), null);
+  assert.deepEqual(rutasConCabecera(['a/photos/1_x-v2.jpg', 'a/photos/old.jpg']),
+    ['a/photos/1_x-v2.jpg', 'a/photos/1_x-v2-cabecera.jpg', 'a/photos/old.jpg']);
+});
+
+test('recorte de la cabecera: centrado, 8:3, sin ampliar', () => {
+  const { medidasCabecera } = require('../business/fotos-shared.js');
+  assert.deepEqual(medidasCabecera(1600, 1200), { sx: 0, sy: 300, sw: 1600, sh: 600, ancho: 960, alto: 360 });
+  assert.deepEqual(medidasCabecera(1000, 200), { sx: 234, sy: 0, sw: 533, sh: 200, ancho: 533, alto: 200 });
+  assert.deepEqual(medidasCabecera(0, 10).ancho, 0);
 });
