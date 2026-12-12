@@ -12,7 +12,7 @@
 <style>
   .auth-card { max-width: 520px; }
   .auth-page { align-items: flex-start; padding-top: 64px; padding-bottom: 64px; }
-  .welcome-body p { margin-bottom: 16px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .welcome-body p { margin-bottom: var(--s4); color: var(--text-2); font-size: var(--fs-md); line-height: 1.65; }
   .welcome-body p:last-child { margin-bottom: 0; }
 </style>
 </head>
@@ -98,7 +98,7 @@ function renderWelcome() {
       <p>En yumlist las opiniones son de gente que ha estado de verdad en tu restaurante: para publicar hay que hacer una foto del plato y un selfie en el momento. No hay reseñas anónimas ni de gente que nunca ha pisado tu local.</p>
       <p>Puedes parar cuando quieras: guardamos lo que lleves hecho.</p>
     </div>
-    <button class="btn-primary" style="margin-top:28px" onclick="location.href='/business/perfil?onboarding=1'">Empezar</button>
+    <a class="ui-btn ui-btn-primary ui-btn-block" style="margin-top:var(--s6)" href="/business/perfil?onboarding=1">Empezar</a>
   `;
 }
 
