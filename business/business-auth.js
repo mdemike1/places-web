@@ -474,7 +474,7 @@ if (typeof window !== 'undefined') {
     if (e.reason instanceof SesionCaducada) { e.preventDefault(); return; }
     if (e.reason instanceof ErrorDeCarga) {
       e.preventDefault();
-      alert('No hemos podido cargar los datos. Recarga la página y vuelve a intentarlo.');
+      avisar('No hemos podido cargar los datos. Recarga la página y vuelve a intentarlo.', 'error');
     }
   });
 }
@@ -580,6 +580,72 @@ function mensajeGuardar(el, texto, tipo) {
   el.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
   el.innerHTML = Array.isArray(texto) ? texto.map(esc).join('<br>') : esc(texto || '');
   if (tipo === 'ok') el._temporizador = setTimeout(() => { el.textContent = ''; }, 4000);
+}
+
+// ── Avisos y diálogos en la página (A23) ──────────────────────────────────────
+// En lugar de alert/confirm/prompt del navegador: un aviso pequeño para lo que solo
+// informa, y un diálogo propio (con <dialog>, accesible y con Escape) para confirmar.
+// Todo el texto se escapa aquí: nunca se pasa HTML.
+
+// Aviso que se va solo. Los de error duran más y se pueden cerrar.
+function avisar(texto, tipo) {
+  if (typeof document === 'undefined') return null;
+  let zona = document.getElementById('ui-toasts');
+  if (!zona) {
+    zona = document.createElement('div');
+    zona.id = 'ui-toasts';
+    zona.className = 'ui-toasts';
+    document.body.appendChild(zona);
+  }
+  const el = document.createElement('div');
+  el.className = 'ui-toast' + (tipo ? ` ui-toast-${tipo}` : '');
+  el.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
+  el.innerHTML = `<span>${esc(texto)}</span>` +
+    (tipo === 'error' ? '<button type="button" class="ui-toast-x" aria-label="Cerrar aviso">×</button>' : '');
+  el.querySelector('.ui-toast-x')?.addEventListener('click', () => el.remove());
+  zona.appendChild(el);
+  setTimeout(() => el.remove(), tipo === 'error' ? 10000 : 3500);
+  return el;
+}
+
+// Diálogo propio. Devuelve una promesa con { ok, valor }.
+//   titulo, texto (texto o lista de líneas), campo: { etiqueta, valor, soloLectura },
+//   aceptar / cancelar (null para no pintar ese botón), peligro: botón de borrar.
+function dialogo({ titulo, texto, campo, aceptar = 'Aceptar', cancelar = 'Cancelar', peligro = false }) {
+  return new Promise(resolve => {
+    const d = document.createElement('dialog');
+    d.className = 'ui-dialog';
+    d.setAttribute('aria-labelledby', 'ui-dialog-titulo');
+    const lineas = Array.isArray(texto) ? texto : (texto ? [texto] : []);
+    // El botón de aceptar va primero en el HTML (Enter en el campo lo usa) y la
+    // fila se pinta al revés para que quede a la derecha.
+    d.innerHTML = `
+      <form method="dialog">
+        <h2 class="ui-h3" id="ui-dialog-titulo">${esc(titulo)}</h2>
+        ${lineas.map(l => `<p class="ui-small">${esc(l)}</p>`).join('')}
+        ${campo ? `
+          <label class="ui-label" for="ui-dialog-campo">${esc(campo.etiqueta || '')}</label>
+          <input class="ui-input" id="ui-dialog-campo" value="${esc(campo.valor || '')}"${campo.soloLectura ? ' readonly' : ''}>` : ''}
+        <div class="ui-dialog-acciones">
+          ${aceptar ? `<button type="submit" value="si" class="ui-btn ${peligro ? 'ui-btn-danger' : 'ui-btn-primary'}">${esc(aceptar)}</button>` : ''}
+          ${cancelar ? `<button type="submit" value="no" class="ui-btn ui-btn-quiet">${esc(cancelar)}</button>` : ''}
+        </div>
+      </form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', () => {
+      const valor = d.querySelector('#ui-dialog-campo')?.value ?? null;
+      const ok = d.returnValue === 'si';
+      d.remove();
+      resolve({ ok, valor });
+    });
+    d.showModal();
+    const input = d.querySelector('#ui-dialog-campo');
+    if (input) { input.focus(); input.select(); }
+  });
+}
+
+async function confirmarEnPagina(opciones) {
+  return (await dialogo(opciones)).ok;
 }
 
 // ── Duraciones ────────────────────────────────────────────────────────────────
