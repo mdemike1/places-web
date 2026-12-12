@@ -50,7 +50,8 @@ async function init() {
     verificado ? true : hasSubmittedVerification(account.id),
     sb.from('business_menu_items').select('*', { count: 'exact', head: true }).eq('business_id', account.id),
     fetchRestaurantPosts(account),
-    contarQuieroIr(account.id),
+    // contar_quiero_ir solo cuenta si el restaurante está verificado: si no, sale 0.
+    verificado ? contarQuieroIr(account.id) : null,
     // Visitas (14 días para comparar semanas) y platos abiertos (30 días) de la carta pública.
     sb.from('carta_events')
       .select('event_type, visitor_hash, created_at, metadata')
@@ -136,7 +137,11 @@ async function init() {
           <div class="ui-kpi-value">${media}</div>
           <div class="ui-kpi-sub">${desglose || 'Aún sin notas'}</div>
         </div>
-        ${quieroIr != null ? `<div class="ui-card">
+        ${!verificado ? `<div class="ui-card">
+          <div class="ui-eyebrow">Quiero ir</div>
+          <div class="ui-kpi-value">—</div>
+          <div class="ui-kpi-sub">Se activa al verificarte</div>
+        </div>` : quieroIr != null ? `<div class="ui-card">
           <div class="ui-eyebrow">Quiero ir</div>
           <div class="ui-kpi-value">${quieroIr}</div>
           <div class="ui-kpi-sub">veces que han guardado una publicación sobre ti</div>
