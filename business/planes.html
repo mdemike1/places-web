@@ -8,6 +8,34 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="business.css">
+<style>
+  .planes { max-width: 1040px; }
+  .planes-head { margin-bottom: var(--s5); }
+  .planes-head .ui-h1 { margin-top: var(--s1); }
+  .planes-intro { max-width: 600px; margin-bottom: var(--s6); }
+  .planes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); align-items: stretch; }
+  .plan { display: flex; flex-direction: column; position: relative; }
+  .plan-actual { border-color: var(--accent-line); }
+  .plan-chip { position: absolute; top: var(--s5); right: var(--s5); }
+  .plan-precio { font-family: var(--serif); font-size: 40px; line-height: 1; margin: var(--s3) 0 var(--s1); color: var(--text); }
+  .plan-precio.pronto { font-size: 30px; font-style: italic; color: var(--text-2); }
+  .plan-lista { list-style: none; margin: var(--s5) 0; padding-top: var(--s4); border-top: 1px solid var(--border); flex: 1; }
+  .plan-lista li { position: relative; padding-left: 22px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }
+  .plan-lista li + li { margin-top: var(--s3); }
+  .plan-lista li::before { content: '✓'; position: absolute; left: 0; color: var(--ok); }
+  .plan-lista li.destacado { color: var(--text); }
+  /* Lo de un plan que aún no existe no lleva ✓: todavía no lo tiene nadie. */
+  .plan-pronto .plan-lista li::before { content: '–'; color: var(--text-3); }
+  .plan-pronto .plan-lista li.destacado::before { content: '+'; color: var(--accent-hover); }
+  .plan-lista li.destacado::before { content: '+'; color: var(--accent-hover); }
+  .planes-pronto { margin-top: var(--s5); max-width: 640px; border-style: dashed; }
+  .planes-pronto ul { list-style: none; margin-top: var(--s3); }
+  .planes-pronto li { font-size: var(--fs-sm); color: var(--text); padding: var(--s1) 0; }
+  .planes-pronto li::before { content: '· '; color: var(--accent-hover); }
+  @media (max-width: 900px) {
+    .planes-grid { grid-template-columns: 1fr; }
+  }
+</style>
 </head>
 <body>
 
@@ -21,10 +49,10 @@
 
 <!-- Modal -->
 <div class="modal-backdrop hidden" id="modal-backdrop" onclick="closeModal(event)">
-  <div class="modal">
-    <div class="modal-title">Todavía no está disponible</div>
-    <div class="modal-body">Los planes de pago aún no se pueden contratar. Te avisaremos por email en cuanto lo estén; mientras tanto, sigues con todo lo del plan gratis.</div>
-    <button class="btn-ghost" onclick="closeModal()" style="width:100%;justify-content:center">Entendido</button>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <h2 class="ui-h2" id="modal-titulo">Todavía no está disponible</h2>
+    <p class="ui-text" style="margin:var(--s3) 0 var(--s5)">Los planes de pago aún no se pueden contratar. Te avisaremos por email en cuanto lo estén; mientras tanto, sigues con todo lo del plan gratis.</p>
+    <button type="button" class="ui-btn ui-btn-block" id="modal-ok" onclick="closeModal()">Entendido</button>
   </div>
 </div>
 
@@ -103,48 +131,55 @@ async function init() {
 
   const plansHtml = plans.map(p => {
     const isCurrent = p.id === plan;
-    return `<div class="plan-card${isCurrent ? ' current' : ''}">
-      ${isCurrent ? `<div class="plan-badge">Tu plan actual</div>` : ''}
-      <div class="plan-name">${p.name}</div>
-      <div class="plan-price"${p.soon ? ' style="font-style:italic;font-size:clamp(30px,2.8vw,40px)"' : ''}>${p.price}</div>
-      <div class="plan-price-note">${p.priceNote}</div>
-      <div class="plan-divider"></div>
-      <ul class="plan-features">
-        ${p.features.map(f => `<li class="plan-feature${f.highlight ? ' highlight' : ''}">${f.text}</li>`).join('')}
+    return `<section class="ui-card plan${isCurrent ? ' plan-actual' : ''}${p.soon ? ' plan-pronto' : ''}" aria-label="Plan ${p.name}">
+      ${isCurrent ? `<span class="ui-chip ui-chip-ok plan-chip">Tu plan</span>` : ''}
+      <div class="ui-eyebrow">${p.name}</div>
+      <div class="plan-precio${p.soon ? ' pronto' : ''}">${p.price}</div>
+      <div class="ui-hint">${p.priceNote}</div>
+      <ul class="plan-lista">
+        ${p.features.map(f => `<li${f.highlight ? ' class="destacado"' : ''}>${f.text}</li>`).join('')}
       </ul>
-      ${p.cta && !isCurrent
-        ? `<button class="btn-ghost" style="width:100%;justify-content:center;margin-top:4px" onclick="showModal()">${p.cta}</button>`
-        : (isCurrent ? `<div style="font-size:12px;color:rgba(245,240,232,.3);text-align:center;padding-top:4px">Plan activo</div>` : '')
-      }
-    </div>`;
+      ${p.cta && !isCurrent ? `<button type="button" class="ui-btn ui-btn-block" onclick="showModal()">${p.cta}</button>` : ''}
+    </section>`;
   }).join('');
 
   document.getElementById('content').innerHTML = `
-    <div class="page-header" data-tour="planes-intro">
-      <div class="page-label">Planes</div>
-      <h1 class="page-title">Elige tu plan</h1>
-    </div>
-    <p style="font-size:14px;color:var(--muted);margin-bottom:40px;max-width:560px;line-height:1.7">
+    <div class="planes">
+    <header class="planes-head" data-tour="planes-intro">
+      <div class="ui-eyebrow">Planes</div>
+      <h1 class="ui-h1">Tu plan</h1>
+    </header>
+    <p class="ui-text planes-intro">
       Todo lo que incluye el plan ${planLabel('free')} ya funciona. Los planes de pago todavía no se pueden contratar:
       te avisaremos por email cuando estén disponibles.
     </p>
-    <div class="plans-grid">${plansHtml}</div>
-    <div class="plans-soon">
-      <div class="plans-soon-title">Próximamente</div>
-      <p class="plans-soon-sub">En lo que estamos trabajando. Aún no sabemos en qué plan irá cada cosa.</p>
+    <div class="planes-grid">${plansHtml}</div>
+    <section class="ui-card planes-pronto">
+      <h2 class="ui-h3">Próximamente</h2>
+      <p class="ui-small" style="margin-top:var(--s1)">En lo que estamos trabajando. Aún no sabemos en qué plan irá cada cosa.</p>
       <ul>${proximamente.map(t => `<li>${t}</li>`).join('')}</ul>
+    </section>
     </div>
   `;
 
   initTourForPage(account);
 }
 
-function showModal()  { document.getElementById('modal-backdrop').classList.remove('hidden'); }
-function closeModal(e) {
-  if (!e || e.target === document.getElementById('modal-backdrop') || e.currentTarget === document.querySelector('.btn-ghost')) {
-    document.getElementById('modal-backdrop').classList.add('hidden');
-  }
+let _focoAntesDelModal = null;
+function showModal() {
+  _focoAntesDelModal = document.activeElement;
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+  document.getElementById('modal-ok').focus();
 }
+// Cierra con el botón, tocando fuera o con Escape; el foco vuelve a donde estaba.
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal-backdrop')) return;
+  document.getElementById('modal-backdrop').classList.add('hidden');
+  _focoAntesDelModal?.focus();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !document.getElementById('modal-backdrop').classList.contains('hidden')) closeModal();
+});
 
 ejecutarPagina(init);
 </script>

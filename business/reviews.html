@@ -8,6 +8,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="business.css">
+<style>
+  .menciones { max-width: 720px; }
+  .menciones-head { margin-bottom: var(--s5); }
+  .menciones-head .ui-h1 { margin-top: var(--s1); }
+  .mencion + .mencion { margin-top: var(--s3); }
+  .mencion-head { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
+  .mencion-avatar { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: linear-gradient(135deg, #5a3b2a, #2a1d16); }
+  .mencion-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mencion-foto { width: 100%; max-height: 360px; object-fit: cover; border-radius: var(--r-md); display: block; margin-bottom: var(--s4); background: var(--surface-2); }
+  .mencion-notas { margin-bottom: var(--s3); gap: var(--s2); }
+  .mencion-texto { color: var(--text); margin-bottom: var(--s3); }
+  .mencion-tags { gap: var(--s2); margin-bottom: var(--s1); }
+  .mencion-respuesta { margin-top: var(--s4); padding: var(--s3) var(--s4); border-left: 2px solid var(--accent); background: var(--surface-2); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+  .mencion-responder { margin-top: var(--s4); }
+  .response-form { display: none; margin-top: var(--s3); }
+  .response-form.open { display: block; }
+</style>
 </head>
 <body>
 
@@ -50,16 +67,20 @@ async function init() {
   }
 
   const content = document.getElementById('content');
+  const cabecera = n => `
+    <header class="menciones-head" data-tour="reviews-intro">
+      <div class="ui-eyebrow">Menciones</div>
+      <h1 class="ui-h1">Lo que publican de ti${n ? ` <span class="ui-hint" style="font-family:var(--sans);font-size:var(--fs-lg)">${n}</span>` : ''}</h1>
+    </header>`;
 
   if (posts.length === 0) {
     content.innerHTML = `
-      <div class="page-header" data-tour="reviews-intro">
-        <div class="page-label">Menciones</div>
-        <h1 class="page-title">Todas las menciones</h1>
+      <div class="menciones">
+      ${cabecera(0)}
+      <div class="ui-card" data-tour="reviews-lista">
+        <h2 class="ui-h3">Aún no tienes menciones</h2>
+        <p class="ui-small" style="margin-top:var(--s2);max-width:460px">Nadie ha publicado sobre tu restaurante en yumlist todavía. En cuanto lo hagan, aparecerán aquí: no hace falta que hagas nada.</p>
       </div>
-      <div class="empty" data-tour="reviews-lista">
-        <div style="color:#F5F0E8;font-size:15px;margin-bottom:8px;">Aún no tienes menciones</div>
-        <div style="color:#B89F87;max-width:380px;margin:0 auto;line-height:1.6;">Nadie ha publicado sobre tu restaurante en yumlist todavía. En cuanto lo hagan, aparecerán aquí — no hace falta que hagas nada, solo esperar a los primeros.</div>
       </div>
     `;
     initTourForPage(account);
@@ -69,70 +90,71 @@ async function init() {
   const reviewsHtml = posts.map(p => {
     const user    = p.profiles ?? {};
     const photos  = Array.isArray(p.photos) ? p.photos : (p.photo_url ? [p.photo_url] : []);
-    const photoHtml = photos[0] ? `<img data-foto-post="${esc(photos[0])}" class="review-photo" alt="" loading="lazy">` : '';
-    const tags = (p.dish_tags ?? p.tags ?? []).slice(0, 5).map(t => `<span class="tag">${esc(t)}</span>`).join('');
+    const photoHtml = photos[0] ? `<img data-foto-post="${esc(photos[0])}" class="mencion-foto" alt="Foto de la publicación" loading="lazy">` : '';
+    const tags = (p.dish_tags ?? p.tags ?? []).slice(0, 5).map(t => `<span class="ui-chip">${esc(t)}</span>`).join('');
     const food    = p.rating_food    ?? p.nota_comida    ?? p.nota ?? null;
     const service = p.rating_service ?? p.nota_servicio ?? null;
     const price   = p.rating_price   ?? p.nota_precio   ?? null;
 
     const ratingsHtml = [
-      food    != null ? `<div class="rating-item"><div class="rating-dot"></div>Comida ${esc(food)}</div>` : '',
-      service != null ? `<div class="rating-item"><div class="rating-dot"></div>Servicio ${esc(service)}</div>` : '',
-      price   != null ? `<div class="rating-item"><div class="rating-dot"></div>Precio ${esc(price)}</div>` : '',
+      food    != null ? `<span class="ui-chip">Comida ${esc(food)}</span>` : '',
+      service != null ? `<span class="ui-chip">Servicio ${esc(service)}</span>` : '',
+      price   != null ? `<span class="ui-chip">Precio ${esc(price)}</span>` : '',
     ].join('');
 
     const existingResponse = responsesMap[p.id];
 
+    // Responder: solo con Pro y verificado. Sin eso no se pinta un botón desactivado
+    // en cada mención: lo explica una sola nota arriba.
     let responseSection = '';
     if (existingResponse) {
       responseSection = `
-        <div class="review-response">
-          <div class="review-response-label">Respuesta del restaurante</div>
-          <div class="review-response-text">${esc(existingResponse.respuesta)}</div>
+        <div class="mencion-respuesta">
+          <div class="ui-eyebrow" style="color:var(--accent-hover)">Tu respuesta</div>
+          <p class="ui-small" style="margin-top:var(--s1);color:var(--text)">${esc(existingResponse.respuesta)}</p>
         </div>`;
     } else if (canRespond) {
       responseSection = `
-        <button class="btn-sm" onclick="openResponseForm('${p.id}')">Responder</button>
-        <div class="response-form" id="rf-${p.id}">
-          <textarea class="form-input" id="rt-${p.id}" placeholder="Escribe tu respuesta..." style="margin-top:8px;margin-bottom:8px"></textarea>
-          <div style="display:flex;gap:8px">
-            <button class="btn-sm" onclick="submitResponse('${p.id}', '${account.id}')">Publicar respuesta</button>
-            <button class="btn-sm" onclick="closeResponseForm('${p.id}')">Cancelar</button>
+        <div class="mencion-responder">
+          <button type="button" class="ui-btn" id="rb-${p.id}" onclick="openResponseForm('${p.id}')">Responder</button>
+          <div class="response-form" id="rf-${p.id}">
+            <label class="visually-hidden" for="rt-${p.id}">Tu respuesta</label>
+            <textarea class="ui-input" id="rt-${p.id}" placeholder="Escribe tu respuesta…"></textarea>
+            <div class="ui-row" style="margin-top:var(--s3)">
+              <button type="button" class="ui-btn ui-btn-primary" onclick="submitResponse('${p.id}', '${account.id}')">Publicar respuesta</button>
+              <button type="button" class="ui-btn ui-btn-quiet" onclick="closeResponseForm('${p.id}')">Cancelar</button>
+              <div class="ui-msg" id="rm-${p.id}" aria-live="polite"></div>
+            </div>
           </div>
-          <div id="rm-${p.id}" style="margin-top:6px;font-size:12px"></div>
         </div>`;
-    } else {
-      const tooltip = account?.status !== 'verified'
-        ? 'Disponible cuando tu cuenta esté verificada.'
-        : 'Disponible en el plan Pro. Actualiza tu plan para responder a tus clientes.';
-      responseSection = `<button class="btn-sm" disabled data-tooltip="${tooltip}">Responder</button>`;
     }
 
-    return `<div class="review-card" id="card-${p.id}">
-      <div class="review-header">
-        <div class="review-user">
-          <div class="review-avatar">${user.avatar_url ? `<img data-foto-post="${esc(user.avatar_url)}" alt="">` : ''}</div>
-          <div>
-            <div class="review-username">${esc(user.username ?? user.display_name ?? 'Usuario')}</div>
-            <div class="review-date">${formatDate(p.created_at)}</div>
-          </div>
+    return `<article class="ui-card mencion" id="card-${p.id}">
+      <div class="mencion-head">
+        <div class="mencion-avatar">${user.avatar_url ? `<img data-foto-post="${esc(user.avatar_url)}" alt="">` : ''}</div>
+        <div>
+          <div class="ui-h3">${esc(user.username ?? user.display_name ?? 'Usuario')}</div>
+          <div class="ui-hint">${formatDate(p.created_at)}</div>
         </div>
       </div>
       ${photoHtml}
-      ${ratingsHtml ? `<div class="review-ratings">${ratingsHtml}</div>` : ''}
-      ${p.description ? `<div class="review-description">${esc(p.description)}</div>` : ''}
-      ${tags ? `<div class="review-tags">${tags}</div>` : ''}
+      ${ratingsHtml ? `<div class="ui-row mencion-notas">${ratingsHtml}</div>` : ''}
+      ${p.description ? `<p class="ui-text mencion-texto">${esc(p.description)}</p>` : ''}
+      ${tags ? `<div class="ui-row mencion-tags">${tags}</div>` : ''}
       ${responseSection}
-    </div>`;
+    </article>`;
   }).join('');
 
+  const nota = canRespond ? '' : (account?.status !== 'verified'
+    ? 'Podrás responder a tus clientes cuando verifiquemos tu restaurante.'
+    : 'Responder a las menciones llegará con el plan Pro, que todavía no se puede contratar.');
+
   content.innerHTML = `
-    <div class="page-header" data-tour="reviews-intro">
-      <div class="page-label">Menciones</div>
-      <h1 class="page-title">Todas las menciones <span style="font-family:var(--sans);font-size:18px;font-weight:300;color:var(--muted);letter-spacing:0">(${posts.length})</span></h1>
+    <div class="menciones">
+    ${cabecera(posts.length)}
+    ${nota ? `<p class="ui-small" style="margin:calc(-1 * var(--s3)) 0 var(--s5)">${nota} <a href="/business/planes" class="ui-link">Ver planes →</a></p>` : ''}
+    <div data-tour="reviews-lista">${reviewsHtml}</div>
     </div>
-    ${(!canRespond && account?.status === 'verified') ? `<div class="alert alert-info" style="margin-bottom:24px">Para responder a las menciones necesitas el plan Pro o Premium. <a href="/business/planes" class="auth-link">Ver planes →</a></div>` : ''}
-    <div class="reviews-list" data-tour="reviews-lista">${reviewsHtml}</div>
   `;
   firmarFotosPosts(content);
 
@@ -141,10 +163,13 @@ async function init() {
 
 function openResponseForm(postId) {
   document.getElementById(`rf-${postId}`).classList.add('open');
+  document.getElementById(`rb-${postId}`).hidden = true;
+  document.getElementById(`rt-${postId}`).focus();
 }
 
 function closeResponseForm(postId) {
   document.getElementById(`rf-${postId}`).classList.remove('open');
+  document.getElementById(`rb-${postId}`).hidden = false;
 }
 
 async function submitResponse(postId, businessId) {
@@ -153,35 +178,28 @@ async function submitResponse(postId, businessId) {
   const respuesta = textarea?.value.trim();
 
   if (!respuesta) {
-    msgEl.textContent = 'Escribe algo antes de publicar.';
-    msgEl.style.color = 'var(--clay)';
+    mensajeGuardar(msgEl, 'Escribe algo antes de publicar.', 'error');
+    textarea.focus();
     return;
   }
 
-  msgEl.textContent = '...';
-  msgEl.style.color = 'var(--muted)';
+  mensajeGuardar(msgEl, 'Publicando…');
 
   const { error } = await sb.from('business_review_responses').insert({ post_id: postId, business_id: businessId, respuesta });
 
   if (error) {
-    msgEl.textContent = 'Error al publicar. Inténtalo de nuevo.';
-    msgEl.style.color = 'var(--clay)';
+    mensajeGuardar(msgEl, traducirError(error, 'No hemos podido publicar la respuesta. Inténtalo de nuevo.'), 'error');
     return;
   }
 
-  // Replace response section with the published response
+  // La respuesta publicada sustituye al botón y al formulario.
   const card = document.getElementById(`card-${postId}`);
-  const rfEl = document.getElementById(`rf-${postId}`);
-  const btn  = rfEl?.previousElementSibling;
-
-  if (btn) btn.remove();
-  if (rfEl) rfEl.remove();
-
+  card.querySelector('.mencion-responder')?.remove();
   const responseDiv = document.createElement('div');
-  responseDiv.className = 'review-response';
+  responseDiv.className = 'mencion-respuesta';
   responseDiv.innerHTML = `
-    <div class="review-response-label">Respuesta del restaurante</div>
-    <div class="review-response-text">${esc(respuesta)}</div>
+    <div class="ui-eyebrow" style="color:var(--accent-hover)">Tu respuesta</div>
+    <p class="ui-small" style="margin-top:var(--s1);color:var(--text)">${esc(respuesta)}</p>
   `;
   card.appendChild(responseDiv);
 }
