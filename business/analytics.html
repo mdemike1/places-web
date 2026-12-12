@@ -9,23 +9,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="business.css">
 <style>
+  .metricas { max-width: 960px; }
+  .metricas-head { margin-bottom: var(--s5); }
+  .metricas-head .ui-h1 { margin-top: var(--s1); }
+  .metricas .ui-kpis { margin-bottom: var(--s5); }
+  .metricas .ui-kpi-sub { line-height: 1.45; }
+  .chart-wrap { position: relative; height: 220px; margin-top: var(--s4); }
   canvas { max-width: 100%; }
-  .metric-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
-  .metric-pill {
-    padding: 6px 14px;
-    border-radius: 100px;
-    background: rgba(245,240,232,.05);
-    border: 1px solid rgba(245,240,232,.1);
-    font-size: 13px;
-    color: rgba(245,240,232,.7);
-  }
-  .chart-wrap { position: relative; height: 200px; }
-  .toggle-btn {
-    font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
-    background: none; border: none; color: rgba(245,240,232,.3); cursor: pointer;
-    font-family: var(--sans); transition: color .2s; padding: 2px 0;
-  }
-  .toggle-btn:hover { color: rgba(245,240,232,.6); }
+  .metricas-bloque { margin-bottom: var(--s5); }
+  .metricas-chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+  .metricas-chips .ui-chip { font-size: var(--fs-sm); padding: 6px 12px; }
+  .metricas-chips b { font-weight: 500; color: var(--text); margin-left: 4px; }
+  .metricas-sub { margin-top: var(--s4); }
+  .metricas-pro ul { list-style: none; margin: var(--s4) 0 var(--s5); display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3) var(--s5); }
+  .metricas-pro li { position: relative; padding-left: 22px; font-size: var(--fs-sm); color: var(--text); line-height: 1.5; }
+  .metricas-pro li::before { content: '+'; position: absolute; left: 0; color: var(--accent-hover); }
+  @media (max-width: 900px) { .metricas-pro ul { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -155,11 +154,11 @@ async function init() {
     topDishes = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 8);
   }
 
-  // "Quiero ir" — Pro. Calculado en el servidor (contar_quiero_ir); null si la
-  // función aún no existe, y entonces la sección no se pinta (antes salía 0 siempre).
-  // Solo cuenta si el restaurante está verificado: si no, se avisa en vez de enseñar un 0.
+  // "Quiero ir": en todos los planes, como en el panel de inicio. Calculado en el
+  // servidor (contar_quiero_ir); null si falla, y entonces no se pinta. Solo cuenta
+  // si el restaurante está verificado: si no, se avisa en vez de enseñar un 0.
   const verificado = account.status === 'verified';
-  const quieroIr = isPro && verificado ? await contarQuieroIr(account.id) : null;
+  const quieroIr = verificado ? await contarQuieroIr(account.id) : null;
 
   // ── Premium metrics ───────────────────────────────────────────────────────
 
@@ -193,206 +192,130 @@ async function init() {
     }
   }
 
-  // ── Build HTML ────────────────────────────────────────────────────────────
+  // ── HTML ──────────────────────────────────────────────────────────────
+  // En grande, lo que el plan tiene. Lo que no tiene, en UNA tarjeta "Con Pro
+  // verás…" (A19), sin secciones bloqueadas ni difuminadas: los datos de un plan
+  // superior ni se calculan ni llegan al HTML.
 
-  const lockedSection = (title, plan, contentHtml) => {
-    const isLocked = (plan === 'pro' && !isPro) || (plan === 'premium' && !isPrem);
-    const upgradeLabel = plan === 'pro' ? 'Desbloquear con Pro' : 'Desbloquear con Premium';
-    return `
-      <div class="analytics-section" id="sec-${plan}-${title.replace(/\s/g,'')}">
-        <div class="analytics-section-header">
-          <div class="analytics-section-title">${title}</div>
-          ${isLocked ? `<button class="toggle-btn" onclick="toggleSection(this)">Ocultar</button>` : ''}
-        </div>
-        <div class="analytics-body">
-          ${isLocked ? `
-            <div class="locked-section">
-              <div class="locked-content">${contentHtml}</div>
-              <div class="locked-overlay">
-                <div class="locked-label">${plan === 'pro' ? 'Plan Pro o superior' : 'Plan Premium'}</div>
-                <a href="/business/planes" class="btn-ghost">${upgradeLabel} →</a>
-              </div>
-            </div>` : contentHtml}
-        </div>
-      </div>`;
-  };
+  const chips = (pares, vacio) => pares.length
+    ? `<div class="metricas-chips">${pares.map(([n, c]) => `<span class="ui-chip">${esc(n)}<b>${c}</b></span>`).join('')}</div>`
+    : `<p class="ui-small metricas-sub">${vacio}</p>`;
+
+  const tarjetaMejora = (nombre, cosas) => `
+    <section class="ui-card metricas-bloque metricas-pro" aria-labelledby="mejora-titulo">
+      <h2 class="ui-h3" id="mejora-titulo">Con ${nombre} verás también</h2>
+      <ul>${cosas.map(c => `<li>${c}</li>`).join('')}</ul>
+      <div class="ui-row">
+        <a href="/business/planes" class="ui-btn">Ver planes</a>
+        <span class="ui-hint">Los planes de pago todavía no se pueden contratar.</span>
+      </div>
+    </section>`;
+
+  const COSAS_PRO = [
+    'Qué carta abren y qué platos miran, uno a uno',
+    'Cuánto tiempo pasan leyendo tu carta y cuántos van a la app',
+    'Tu nota desglosada: comida, servicio y precio',
+    'Los platos que más mencionan tus clientes',
+  ];
+  const COSAS_PREMIUM = [
+    'Clientes que repiten: quién publica sobre ti más de una vez',
+    'Tu nota comparada con la de los restaurantes de tu zona',
+  ];
+
+  const sinActividad = totalMentions === 0 && cartaUniqueVisitors === 0;
 
   const content = document.getElementById('content');
   content.innerHTML = `
-    <div class="page-header" data-tour="analytics-intro">
-      <div class="page-label">Métricas</div>
-      <h1 class="page-title">Métricas de tu restaurante</h1>
+    <div class="metricas">
+    <header class="metricas-head" data-tour="analytics-intro">
+      <div class="ui-eyebrow">Métricas</div>
+      <h1 class="ui-h1">Cómo va tu restaurante</h1>
+    </header>
+
+    ${sinActividad ? `
+    <p class="ui-text" style="margin-bottom:var(--s5);max-width:620px">Todavía no hay actividad que medir. En cuanto la gente abra tu carta o publique sobre tu restaurante en yumlist, estas cifras se irán llenando solas.</p>` : ''}
+
+    <div class="ui-kpis">
+      <div class="ui-card" data-tour="analytics-visitas">
+        <div class="ui-eyebrow">Visitas a tu carta este mes</div>
+        <div class="ui-kpi-value">${verificado ? cartaUniqueVisitors : '—'}</div>
+        <div class="ui-kpi-sub">${verificado ? 'una por persona y día' : 'Tu carta se activa al verificarte'}</div>
+      </div>
+      <div class="ui-card">
+        <div class="ui-eyebrow">Menciones</div>
+        <div class="ui-kpi-value">${totalMentions}</div>
+        <div class="ui-kpi-sub">en total</div>
+      </div>
+      <div class="ui-card">
+        <div class="ui-eyebrow">Nota media</div>
+        <div class="ui-kpi-value">${overallAvg}</div>
+        <div class="ui-kpi-sub">${allRatings.length ? 'comida, servicio y precio juntos' : 'Aún sin notas'}</div>
+      </div>
+      ${!verificado ? `<div class="ui-card">
+        <div class="ui-eyebrow">Quiero ir</div>
+        <div class="ui-kpi-value">—</div>
+        <div class="ui-kpi-sub">Se activa al verificarte</div>
+      </div>` : quieroIr != null ? `<div class="ui-card">
+        <div class="ui-eyebrow">Quiero ir</div>
+        <div class="ui-kpi-value">${quieroIr}</div>
+        <div class="ui-kpi-sub">veces que han guardado una publicación sobre ti</div>
+      </div>` : ''}
     </div>
 
-    ${totalMentions === 0 ? `
-    <div class="alert alert-info" style="margin-bottom:24px;color:#B89F87;">
-      <strong style="color:#F5F0E8;">Todavía no hay actividad que analizar.</strong> En cuanto la gente empiece a publicar sobre tu restaurante en yumlist, estas métricas se irán llenando solas — no hay nada roto, solo estáis empezando.
+    <section class="ui-card metricas-bloque" aria-labelledby="evolucion-titulo">
+      <h2 class="ui-h3" id="evolucion-titulo">Menciones por mes</h2>
+      <p class="ui-hint" style="margin-top:2px">Últimos 6 meses</p>
+      <div class="chart-wrap"><canvas id="monthly-chart" aria-label="Menciones por mes en los últimos 6 meses" role="img"></canvas></div>
+    </section>
+
+    ${isPro ? `
+    <section class="ui-card metricas-bloque" aria-labelledby="carta-titulo">
+      <h2 class="ui-h3" id="carta-titulo">Tu carta, en detalle</h2>
+      <p class="ui-hint" style="margin-top:2px">Este mes</p>
+      <div class="ui-kpis" style="margin:var(--s4) 0 0">
+        <div><div class="ui-eyebrow">Aperturas</div><div class="ui-kpi-value">${cartaTotalViews}</div><div class="ui-kpi-sub">con las repetidas</div></div>
+        <div><div class="ui-eyebrow">Clics a la app</div><div class="ui-kpi-value">${cartaYumlistClicks}</div><div class="ui-kpi-sub">${cartaUniqueVisitors > 0 ? ((cartaYumlistClicks / cartaUniqueVisitors) * 100).toFixed(1).replace('.', ',') + ' % de las visitas' : '&nbsp;'}</div></div>
+        <div><div class="ui-eyebrow">Tiempo medio</div><div class="ui-kpi-value">${formatoDuracion(cartaAvgDurationSec)}</div><div class="ui-kpi-sub">leyendo la carta</div></div>
+      </div>
+      <h3 class="ui-small metricas-sub">Qué carta abren</h3>
+      ${chips(cartaMenuBreakdown, 'Sin aperturas de carta todavía este mes.')}
+      <h3 class="ui-small metricas-sub">Qué platos miran</h3>
+      ${chips(cartaItemBreakdown, 'Sin platos abiertos todavía este mes.')}
+    </section>
+
+    <div class="ui-grid-even metricas-bloque">
+      <section class="ui-card" aria-labelledby="nota-titulo">
+        <h2 class="ui-h3" id="nota-titulo">Nota desglosada</h2>
+        <div class="metricas-chips">
+          <span class="ui-chip">Comida<b>${avg(foodRatings)}</b></span>
+          <span class="ui-chip">Servicio<b>${avg(serviceRatings)}</b></span>
+          <span class="ui-chip">Precio<b>${avg(priceRatings)}</b></span>
+        </div>
+      </section>
+      <section class="ui-card" aria-labelledby="platos-titulo">
+        <h2 class="ui-h3" id="platos-titulo">Platos más mencionados</h2>
+        ${chips(topDishes, 'Sin datos de platos todavía.')}
+      </section>
     </div>
-    ` : ''}
+    ` : tarjetaMejora('Pro', COSAS_PRO)}
 
-    <!-- FREE: Summary -->
-    <div class="analytics-section">
-      <div class="analytics-section-header">
-        <div class="analytics-section-title">Resumen general</div>
-      </div>
-      <div class="analytics-body">
-        <div class="stats-grid" style="margin-bottom:0">
-          <div class="stat-card">
-            <div class="stat-label">Menciones totales</div>
-            <div class="stat-value">${totalMentions}</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Nota media global</div>
-            <div class="stat-value">${overallAvg}</div>
-          </div>
+    ${isPrem ? `
+    <div class="ui-grid-even metricas-bloque">
+      <section class="ui-card">
+        <h2 class="ui-h3">Clientes que repiten</h2>
+        <div class="ui-kpi-value" style="margin-top:var(--s3)">${ambassadors}</div>
+        <div class="ui-kpi-sub">han publicado sobre ti más de una vez</div>
+      </section>
+      <section class="ui-card">
+        <h2 class="ui-h3">Tu nota y la de tu zona</h2>
+        <div class="metricas-chips">
+          <span class="ui-chip">Tú<b>${overallAvg}</b></span>
+          <span class="ui-chip">Zona (500 m)<b>${nearbyAvg}</b></span>
         </div>
-      </div>
+      </section>
     </div>
-
-    <!-- FREE: Evolución mensual -->
-    <div class="analytics-section">
-      <div class="analytics-section-header">
-        <div class="analytics-section-title">Evolución mensual</div>
-      </div>
-      <div class="analytics-body">
-        <div class="chart-wrap"><canvas id="monthly-chart"></canvas></div>
-      </div>
+    ` : isPro ? tarjetaMejora('Premium', COSAS_PREMIUM) : ''}
     </div>
-
-    <!-- FREE: Tu carta digital — un número, con aviso de qué hay en Pro -->
-    <div class="analytics-section">
-      <div class="analytics-section-header">
-        <div class="analytics-section-title">Tu carta digital</div>
-      </div>
-      <div class="analytics-body">
-        <div class="stats-grid" style="margin-bottom:${isPro ? '0' : '10px'}">
-          <div class="stat-card" data-tour="analytics-visitas">
-            <div class="stat-label">Visitas a tu carta este mes</div>
-            <div class="stat-value">${cartaUniqueVisitors}</div>
-            <div class="stat-sub">Una por persona y día: quien vuelve otro día cuenta otra vez. Medido sin cookies, así que es aproximado.</div>
-          </div>
-        </div>
-        ${!isPro ? `
-        <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(245,240,232,.06)">
-          <div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgba(245,240,232,.3);margin-bottom:8px">Con el plan Pro también verías</div>
-          <div class="metric-row" style="margin-bottom:10px">
-            <div class="metric-pill">Qué carta abren</div>
-            <div class="metric-pill">Qué platos miran más</div>
-            <div class="metric-pill">Tiempo de lectura</div>
-            <div class="metric-pill">Clics a la app</div>
-          </div>
-          <a href="/business/planes" class="auth-link" style="font-size:12px">Ver planes →</a>
-        </div>` : ''}
-      </div>
-    </div>
-
-    <!-- PRO: Desglose de la carta digital -->
-    ${lockedSection('Desglose de tu carta digital', 'pro', isPro ? `
-      <div class="stats-grid" style="margin-bottom:16px">
-        <div class="stat-card">
-          <div class="stat-label">Aperturas totales</div>
-          <div class="stat-value">${cartaTotalViews}</div>
-          <div class="stat-sub">incluye visitas repetidas de la misma persona</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Clics a la app</div>
-          <div class="stat-value">${cartaYumlistClicks}</div>
-          <div class="stat-sub">${cartaUniqueVisitors > 0 ? ((cartaYumlistClicks / cartaUniqueVisitors) * 100).toFixed(1).replace('.', ',') + ' % de las visitas' : ''}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Tiempo medio en la carta</div>
-          <div class="stat-value sm">${formatoDuracion(cartaAvgDurationSec)}</div>
-        </div>
-      </div>
-      <div class="review-tags" style="margin-bottom:10px">
-        ${cartaMenuBreakdown.length > 0
-          ? cartaMenuBreakdown.map(([n, c]) => `<span class="tag">${esc(n)} <span style="opacity:.5">${c}</span></span>`).join('')
-          : '<span style="font-size:13px;color:var(--muted)">Sin aperturas de carta todavía este mes.</span>'}
-      </div>
-      <div class="review-tags">
-        ${cartaItemBreakdown.length > 0
-          ? cartaItemBreakdown.map(([n, c]) => `<span class="tag">${esc(n)} <span style="opacity:.5">${c}</span></span>`).join('')
-          : '<span style="font-size:13px;color:var(--muted)">Sin platos abiertos todavía este mes.</span>'}
-      </div>
-    ` : `
-      <div class="stats-grid" style="margin-bottom:0">
-        <div class="stat-card"><div class="stat-label">Aperturas totales</div><div class="stat-value">—</div></div>
-        <div class="stat-card"><div class="stat-label">Clics a la app</div><div class="stat-value">—</div></div>
-        <div class="stat-card"><div class="stat-label">Tiempo medio en la carta</div><div class="stat-value sm">—</div></div>
-      </div>
-    `)}
-
-    <!-- PRO: Nota desglosada -->
-    ${lockedSection('Nota desglosada', 'pro', isPro ? `
-      <div class="metric-row">
-        <div class="metric-pill">🍽 Comida: ${avg(foodRatings)}</div>
-        <div class="metric-pill">💬 Servicio: ${avg(serviceRatings)}</div>
-        <div class="metric-pill">💰 Precio: ${avg(priceRatings)}</div>
-      </div>
-    ` : `
-      <div class="metric-row">
-        <div class="metric-pill">🍽 Comida: —</div>
-        <div class="metric-pill">💬 Servicio: —</div>
-        <div class="metric-pill">💰 Precio: —</div>
-      </div>
-    `)}
-
-    <!-- PRO: Platos más mencionados -->
-    ${lockedSection('Platos más mencionados', 'pro', isPro ? `
-      <div class="review-tags">
-        ${topDishes.length > 0
-          ? topDishes.map(([t, c]) => `<span class="tag">${esc(t)} <span style="opacity:.5">${c}</span></span>`).join('')
-          : '<span style="font-size:13px;color:var(--muted)">Sin datos de platos todavía.</span>'}
-      </div>
-    ` : `
-      <div class="review-tags">
-        <span style="font-size:13px;color:var(--muted)">Disponible con el plan Pro.</span>
-      </div>
-    `)}
-
-    <!-- PRO: Quiero ir (solo si contar_quiero_ir ya existe) -->
-    ${isPro && (quieroIr != null || !verificado) ? lockedSection('Quiero ir', 'pro', `
-      <div class="stats-grid" style="margin-bottom:0">
-        <div class="stat-card">
-          <div class="stat-label">Veces que han guardado una publicación sobre ti</div>
-          <div class="stat-value">${verificado ? quieroIr : '—'}</div>
-          ${verificado ? '' : '<div class="stat-sub">Se activa al verificarte</div>'}
-        </div>
-      </div>
-    `) : ''}
-
-    <!-- PREMIUM: Embajadores -->
-    ${lockedSection('Embajadores', 'premium', isPrem ? `
-      <div class="stats-grid" style="margin-bottom:0">
-        <div class="stat-card">
-          <div class="stat-label">Usuarios que han publicado más de una vez</div>
-          <div class="stat-value">${ambassadors}</div>
-          <div class="stat-sub">embajadores de tu restaurante</div>
-        </div>
-      </div>
-    ` : `
-      <div class="stats-grid" style="margin-bottom:0">
-        <div class="stat-card">
-          <div class="stat-label">Usuarios que han publicado más de una vez</div>
-          <div class="stat-value">—</div>
-          <div class="stat-sub">embajadores de tu restaurante</div>
-        </div>
-      </div>
-    `)}
-
-    <!-- PREMIUM: Comparativa con la zona -->
-    ${lockedSection('Comparativa con la zona', 'premium', `
-      <div class="stats-grid" style="margin-bottom:0">
-        <div class="stat-card">
-          <div class="stat-label">Nota media tu restaurante</div>
-          <div class="stat-value">${overallAvg}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Nota media zona (500m, anónimo)</div>
-          <div class="stat-value">${nearbyAvg}</div>
-        </div>
-      </div>
-    `)}
   `;
 
   // Chart.js line chart
@@ -403,10 +326,10 @@ async function init() {
       labels: months.map(m => m.label),
       datasets: [{
         data: monthlyCounts,
-        borderColor: 'rgba(245,240,232,0.6)',
-        backgroundColor: 'rgba(245,240,232,0.04)',
-        borderWidth: 1.5,
-        pointBackgroundColor: 'rgba(245,240,232,0.8)',
+        borderColor: '#C4622D',
+        backgroundColor: 'rgba(196,98,45,0.10)',
+        borderWidth: 2,
+        pointBackgroundColor: '#D9754A',
         pointRadius: 3,
         fill: true,
         tension: 0.35,
@@ -417,19 +340,13 @@ async function init() {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { grid: { color: 'rgba(245,240,232,0.05)' }, ticks: { color: 'rgba(245,240,232,0.4)', font: { family: 'DM Sans', size: 11 } } },
-        y: { grid: { color: 'rgba(245,240,232,0.05)' }, ticks: { color: 'rgba(245,240,232,0.4)', font: { family: 'DM Sans', size: 11 }, stepSize: 1 }, min: 0 }
+        x: { grid: { color: 'rgba(245,240,232,0.05)' }, ticks: { color: '#8C847A', font: { family: 'DM Sans', size: 12 } } },
+        y: { grid: { color: 'rgba(245,240,232,0.05)' }, ticks: { color: '#8C847A', font: { family: 'DM Sans', size: 12 }, stepSize: 1, precision: 0 }, min: 0 }
       }
     }
   });
 
   initTourForPage(account);
-}
-
-function toggleSection(btn) {
-  const section = btn.closest('.analytics-section');
-  section.classList.toggle('collapsed');
-  btn.textContent = section.classList.contains('collapsed') ? 'Mostrar' : 'Ocultar';
 }
 
 ejecutarPagina(init);
