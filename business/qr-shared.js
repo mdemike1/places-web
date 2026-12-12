@@ -6,6 +6,7 @@
 //   1. /assets/vendor/qrcode-generator-2.0.4.js (define `qrcode`)
 //   2. business-auth.js (define `esc()`)
 //   3. /origen-shared.js (enlaces con ?o=…)
+//   4. kit-qr.js (PNG grande y PDF A6)
 
 // La URL nunca lleva el nombre del restaurante, solo business_accounts.id — es lo
 // único que no cambia nunca, aunque el restaurante se renombre. El QR impreso en
@@ -38,28 +39,68 @@ function qrDescargadoKey(businessId) { return `yumlist_qr_descargado_${businessI
 function marcaQrDescargado(businessId) { try { localStorage.setItem(qrDescargadoKey(businessId), '1'); } catch (_) {} }
 function qrDescargado(businessId) { try { return localStorage.getItem(qrDescargadoKey(businessId)) === '1'; } catch (_) { return false; } }
 
-function downloadQR(businessId) {
-  // Comprobación explícita: si la librería del QR (/assets/vendor) no ha llegado a
-  // cargar, esto evita un error mudo en consola y le dice al dueño qué hacer.
-  if (typeof qrcode === 'undefined') {
+// El QR de la carta, con ?o=qr (los que se descargan desde ahora; los ya impresos
+// siguen funcionando igual: misma dirección, sin origen). null si la librería del QR
+// (/assets/vendor) no ha llegado a cargar.
+function crearQR(businessId) {
+  if (typeof qrcode === 'undefined') return null;
+  const qr = qrcode(0, 'M'); // 0 = tamaño automático; M = corrección de errores media
+  qr.addData(enlaceConOrigen(publicMenuUrl(businessId), 'qr'));
+  qr.make();
+  return qr;
+}
+
+// "Descargar QR" (D9 + A24): tarjeta de mesa en PDF A6 o QR suelto en PNG de 2048 px
+// (kit-qr.js). Devuelve una promesa: true si se ha descargado algo.
+function downloadQR(businessId, nombre) {
+  const qr = crearQR(businessId);
+  if (!qr) {
     avisar('No se pudo preparar el código QR. Recarga la página y vuelve a intentarlo; si sigue sin funcionar, escríbenos a hola@yumlist.app.', 'error');
-    return;
+    return Promise.resolve(false);
   }
-  try {
-    const qr = qrcode(0, 'M'); // 0 = detecta automáticamente el tamaño necesario; M = corrección de errores media
-    // Los QR que se descargan desde ahora llevan ?o=qr; los ya impresos siguen
-    // funcionando igual (misma dirección, sin origen).
-    qr.addData(enlaceConOrigen(publicMenuUrl(businessId), 'qr'));
-    qr.make();
-    const link = document.createElement('a');
-    link.download = `yumlist-qr-${businessId}.gif`; // qrcode-generator produce GIF (sin canvas), no PNG — perfecto para blanco y negro, sin pérdida
-    link.href = qr.createDataURL(10, 4);
-    link.click();
-    marcaQrDescargado(businessId);
-  } catch (e) {
-    console.error('[qr]', e);
-    avisar('No se pudo generar el QR. Recarga la página y vuelve a intentarlo.', 'error');
-  }
+  const archivo = 'yumlist-qr-' + nombreArchivo(nombre);
+  return new Promise(resolve => {
+    let hecho = false;
+    const d = document.createElement('dialog');
+    d.className = 'ui-dialog compartir';
+    d.setAttribute('aria-labelledby', 'qr-titulo');
+    d.innerHTML = `
+      <h2 class="ui-h3" id="qr-titulo">Descargar tu QR</h2>
+      <p class="ui-small">El código lleva siempre a tu carta, aunque la cambies. No hace falta volver a imprimirlo.</p>
+      <div class="compartir-opciones">
+        <button type="button" class="ui-btn ui-btn-primary ui-btn-block" data-qr="pdf">Tarjeta para la mesa (PDF A6)</button>
+        <p class="ui-hint">Con el nombre del restaurante y «Escanea para ver la carta». A6 es una cuarta parte de un A4.</p>
+        <button type="button" class="ui-btn ui-btn-block" data-qr="png">QR suelto (PNG, 2048 px)</button>
+        <p class="ui-hint">Para tu diseñador o la imprenta, o para tus propios carteles.</p>
+      </div>
+      <div class="ui-msg" id="qr-msg" aria-live="polite"></div>
+      <div class="ui-dialog-acciones"><button type="button" class="ui-btn ui-btn-quiet" data-cerrar>Cerrar</button></div>`;
+    document.body.appendChild(d);
+    const msg = d.querySelector('#qr-msg');
+    d.addEventListener('click', async e => {
+      const b = e.target.closest('[data-qr],[data-cerrar]');
+      if (!b) return;
+      if (b.hasAttribute('data-cerrar')) { d.close(); return; }
+      try {
+        const matriz = matrizQR(qr);
+        if (b.dataset.qr === 'pdf') {
+          const pdf = pdfMesaA6({ nombre, matriz, medir: medidorTexto() });
+          descargarBlob(new Blob([pdf], { type: 'application/pdf' }), archivo + '-mesa-a6.pdf');
+        } else {
+          descargarBlob(await pngQR(matriz, 2048), archivo + '.png');
+        }
+        marcaQrDescargado(businessId);
+        hecho = true;
+        mensajeGuardar(msg, b.dataset.qr === 'pdf' ? 'Descargado. Imprímelo al 100 % (sin "ajustar a la página").' : 'Descargado.', 'ok');
+      } catch (err) {
+        console.error('[qr]', err);
+        mensajeGuardar(msg, 'No se pudo generar el archivo. Recarga la página y vuelve a intentarlo.', 'error');
+      }
+    });
+    d.addEventListener('close', () => { d.remove(); resolve(hecho); });
+    d.showModal();
+    d.querySelector('[data-qr]').focus();
+  });
 }
 
 // ── Compartir la carta (D15) ────────────────────────────────────────────────
@@ -134,9 +175,10 @@ function renderPublicLinkCard(containerId, businessId, opts) {
       ${verificado
         ? `<button type="button" class="ui-btn" data-compartir>Compartir carta</button>`
         : `<button type="button" class="ui-btn" onclick="copyPublicLink('${businessId}')">Copiar enlace</button>`}
-      <button type="button" class="ui-btn ui-btn-primary" onclick="downloadQR('${businessId}')">Descargar QR</button>
+      <button type="button" class="ui-btn ui-btn-primary" data-descargar-qr>Descargar QR</button>
     </div>
   `;
+  el.querySelector('[data-descargar-qr]').addEventListener('click', () => downloadQR(businessId, opts && opts.nombre));
   const compartir = el.querySelector('[data-compartir]');
   if (compartir) compartir.addEventListener('click', () => abrirCompartir(businessId, opts && opts.nombre));
 }
