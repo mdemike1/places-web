@@ -45,6 +45,7 @@
 <script src="/assets/vendor/chart-4.6.2.umd.min.js" integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0" crossorigin="anonymous"></script>
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="business-auth.js"></script>
+<script src="/origen-shared.js"></script>
 <script src="tour-shared.js"></script>
 <script>
 async function init() {
@@ -127,13 +128,15 @@ async function init() {
   const cartaUniqueVisitors = new Set((cartaPageViews ?? []).map(r => r.visitor_hash)).size;
 
   let cartaTotalViews = 0, cartaYumlistClicks = 0, cartaAvgDurationSec = null;
-  let cartaMenuBreakdown = [], cartaItemBreakdown = [];
+  let cartaMenuBreakdown = [], cartaItemBreakdown = [], cartaOrigenes = [];
   if (isPro) {
     const cartaAllEvents = datosOError(cartaAllEventsRes, 'el desglose de tu carta');
     const ce = cartaAllEvents ?? [];
 
     cartaTotalViews    = ce.filter(e => e.event_type === 'page_view').length;
     cartaYumlistClicks = ce.filter(e => e.event_type === 'yumlist_click').length;
+    // De dónde llegan (D14): QR, WhatsApp, Instagram, enlace… (origen-shared.js)
+    cartaOrigenes = repartoPorOrigen(ce.filter(e => e.event_type === 'page_view'));
 
     const durations = ce
       .filter(e => e.event_type === 'page_close')
@@ -222,6 +225,7 @@ async function init() {
     </section>`;
 
   const COSAS_PRO = [
+    'De dónde llegan las visitas: QR de mesa, WhatsApp, Instagram o enlace',
     'Qué carta abren y qué platos miran, uno a uno',
     'Cuánto tiempo pasan leyendo tu carta y cuántos van a la app',
     'Tu nota desglosada: comida, servicio y precio',
@@ -287,6 +291,9 @@ async function init() {
         <div><div class="ui-eyebrow">Clics a la app</div><div class="ui-kpi-value">${cartaYumlistClicks}</div><div class="ui-kpi-sub">${cartaUniqueVisitors > 0 ? ((cartaYumlistClicks / cartaUniqueVisitors) * 100).toFixed(1).replace('.', ',') + ' % de las visitas' : '&nbsp;'}</div></div>
         <div><div class="ui-eyebrow">Tiempo medio</div><div class="ui-kpi-value">${formatoDuracion(cartaAvgDurationSec)}</div><div class="ui-kpi-sub">leyendo la carta</div></div>
       </div>
+      <h3 class="ui-small metricas-sub">De dónde llegan</h3>
+      ${chips(cartaOrigenes, 'Sin aperturas todavía este mes.')}
+      <p class="ui-hint" style="margin-top:var(--s2)">Los QR que ya tenías impresos no llevan origen y cuentan como «Sin origen», igual que quien escribe la dirección a mano. Los que descargues desde ahora, sí.</p>
       <h3 class="ui-small metricas-sub">Qué carta abren</h3>
       ${chips(cartaMenuBreakdown, 'Sin aperturas de carta todavía este mes.')}
       <h3 class="ui-small metricas-sub">Qué platos miran</h3>

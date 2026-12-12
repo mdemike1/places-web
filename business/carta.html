@@ -147,6 +147,7 @@
 <script src="/assets/vendor/qrcode-generator-2.0.4.js" integrity="sha384-e9EFD6BGC90bkW9aDV5xbbBfzwN7G8YImHao2lfLVKV/hPB0E0go+H3I64h7oHtA" crossorigin="anonymous"></script>
 <script src="/alergenos-shared.js"></script>
 <script src="business-auth.js"></script>
+<script src="/origen-shared.js"></script>
 <script src="qr-shared.js"></script>
 <script src="fotos-shared.js"></script>
 <script src="onboarding-shared.js"></script>
@@ -309,7 +310,7 @@ function render() {
     </div>
   `;
 
-  renderPublicLinkCard('public-link-card', account.id, { verificado: account.status === 'verified' }); // qr-shared.js
+  renderPublicLinkCard('public-link-card', account.id, { verificado: account.status === 'verified', nombre: account.restaurant_name }); // qr-shared.js
   renderMenuTabs();
   renderMenuPanel(activeMenu);
 }
