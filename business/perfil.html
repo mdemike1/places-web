@@ -9,165 +9,79 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="business.css">
 <style>
-  .profile-form { max-width: 640px; }
+  .perfil { max-width: 720px; }
+  .perfil-head { margin-bottom: var(--s6); align-items: flex-end; }
+  .perfil-head .ui-h1 { margin-top: var(--s1); }
+  .perfil-carta { margin-top: var(--s4); padding: 0 var(--s2); }
+  .geocode-status:empty { display: none; }
+  body.onboarding-mode .perfil { margin-top: var(--s5); }
 
-  /* ── Horario ─────────────────────────────────────────── */
-  .hours-day-card { padding: 14px 16px; margin-bottom: 10px; }
-  .hours-day-head { display: flex; align-items: center; gap: 12px; }
-  .hours-day-label { font-size: 14px; color: var(--cream); flex: 1; }
-  .hours-closed-tag { color: rgba(245,240,232,.35); font-size: 12px; font-weight: 400; }
-  .hours-shifts { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .shift-row { display: flex; align-items: center; gap: 8px; }
-  .shift-time { max-width: 130px; padding: 8px 10px; }
-  .shift-sep { color: rgba(245,240,232,.3); }
-  .shift-spacer { width: 28px; flex-shrink: 0; }
+  /* ── Horario: un día por fila ────────────────────────── */
+  .hours-day { padding: var(--s3) 0; border-bottom: 1px solid var(--border); }
+  .hours-day:last-child { border-bottom: 0; }
+  .hours-day-head { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); }
+  .hours-day-label { flex: 1; font-size: var(--fs-md); color: var(--text); }
+  .hours-closed-tag { color: var(--text-3); font-size: var(--fs-sm); }
+  .hours-shifts { margin: var(--s2) 0 0 58px; display: flex; flex-direction: column; gap: var(--s2); }
+  .shift-row { display: flex; align-items: center; gap: var(--s2); }
+  .shift-time { max-width: 132px; }
+  .shift-sep { color: var(--text-3); }
+  .shift-spacer { width: var(--tap); flex-shrink: 0; }
+  .shift-remove { width: var(--tap); padding: 0; color: var(--text-3); }
+  .hours-add { margin-left: 46px; }
   .copy-panel {
-    margin-top: 12px; padding: 12px; background: rgba(245,240,232,.03);
-    border: 1px dashed rgba(245,240,232,.15); border-radius: 8px;
+    margin: var(--s3) 0 0 58px; padding: var(--s4); background: var(--surface-2);
+    border: 1px dashed var(--border-strong); border-radius: var(--r-md);
   }
-  .copy-panel-label { font-size: 12px; color: rgba(245,240,232,.5); margin-bottom: 8px; }
-  .copy-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .copy-chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0; }
   .copy-chip {
-    display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 20px;
-    background: rgba(245,240,232,.05); border: 1px solid rgba(245,240,232,.12);
-    font-size: 12px; color: rgba(245,240,232,.6); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
+    border-radius: var(--r-pill); background: var(--surface-1); border: 1px solid var(--border-strong);
+    font-size: var(--fs-sm); color: var(--text-2); cursor: pointer;
   }
-  .copy-chip input { margin: 0; }
-  .copy-chip-preset {
-    padding: 5px 12px; border-radius: 20px; background: rgba(196,98,45,.14);
-    border: 1px solid rgba(196,98,45,.4); color: var(--cream); font-size: 12px;
-    cursor: pointer; font-family: var(--sans);
-  }
-  .copy-panel-actions { display: flex; gap: 8px; }
-
-  .photos-grid {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 8px;
+  .copy-chip:has(input:checked) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--text); }
+  .copy-chip input { margin: 0; accent-color: var(--accent); }
+  .copy-panel-actions { display: flex; gap: var(--s2); flex-wrap: wrap; }
+  @media (max-width: 560px) {
+    .hours-shifts, .copy-panel { margin-left: 0; }
+    .hours-add { margin-left: -12px; }
+    .shift-time { max-width: none; flex: 1; min-width: 0; }
   }
 
-  .photo-slot {
-    width: 120px;
-    height: 90px;
-    border-radius: 10px;
-    overflow: hidden;
-    position: relative;
-    border: 1px solid rgba(245,240,232,.12);
-    background: rgba(245,240,232,.04);
-    flex-shrink: 0;
+  /* ── Fotos ───────────────────────────────────────────── */
+  .photos-grid { display: flex; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); }
+  .photo-slot, .photo-add {
+    width: 132px; height: 99px; border-radius: var(--r-sm); flex-shrink: 0; position: relative; overflow: hidden;
   }
-
-  .photo-slot img {
-    width: 100%; height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
+  .photo-slot { border: 1px solid var(--border); background: var(--surface-2); }
+  .photo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .photo-remove {
-    position: absolute;
-    top: 4px; right: 4px;
-    width: 20px; height: 20px;
-    border-radius: 50%;
-    background: rgba(14,13,12,.75);
-    border: none;
-    color: var(--cream);
-    font-size: 12px;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: background .2s;
-    line-height: 1;
+    position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(14,13,12,.8); border: 1px solid rgba(245,240,232,.2); color: var(--text);
+    font-size: 16px; line-height: 1; cursor: pointer; display: grid; place-items: center;
   }
-  .photo-remove:hover { background: rgba(196,98,45,.8); }
-
+  .photo-remove::before { content: ''; position: absolute; inset: -6px; }   /* zona táctil de 44 px */
+  .photo-remove:hover { background: var(--accent); }
   .photo-add {
-    width: 120px; height: 90px;
-    border-radius: 10px;
-    border: 1px dashed rgba(245,240,232,.2);
-    background: rgba(245,240,232,.03);
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    color: rgba(245,240,232,.3);
-    font-size: 11px;
-    transition: all .2s;
-    position: relative;
-    overflow: hidden;
+    border: 1px dashed var(--border-strong); background: var(--surface-2); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    color: var(--text-2); font-size: var(--fs-sm); transition: border-color .18s, color .18s;
   }
-  .photo-add:hover { border-color: rgba(245,240,232,.4); background: rgba(245,240,232,.06); color: rgba(245,240,232,.6); }
+  .photo-add:hover, .photo-add:focus-within { border-color: var(--accent-line); color: var(--text); }
   .photo-add input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .photo-add svg { opacity: .5; }
 
-  .char-counter {
-    font-size: 11px;
-    color: rgba(245,240,232,.3);
-    text-align: right;
-    margin-top: 4px;
-    transition: color .2s;
-  }
-  .char-counter.warn { color: rgba(220,180,80,.8); }
-  .char-counter.over { color: var(--clay); }
-
-  .section-sep {
-    font-size: 11px;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: rgba(245,240,232,.3);
-    margin: 28px 0 18px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid rgba(245,240,232,.07);
-  }
+  .char-counter { font-size: var(--fs-xs); color: var(--text-3); text-align: right; margin-top: var(--s1); }
+  .char-counter.warn { color: var(--warn); }
+  .char-counter.over { color: var(--danger); }
 
   .instagram-prefix {
-    display: flex;
-    align-items: center;
-    background: rgba(245,240,232,.05);
-    border: 1px solid rgba(245,240,232,.12);
-    border-radius: 10px;
-    overflow: hidden;
-    transition: border-color .2s;
+    display: flex; align-items: center; background: var(--surface-2);
+    border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+    transition: border-color .18s, box-shadow .18s;
   }
-  .instagram-prefix:focus-within { border-color: rgba(245,240,232,.35); }
-  .instagram-prefix span {
-    padding: 12px 0 12px 14px;
-    font-size: 14px;
-    color: rgba(245,240,232,.35);
-    flex-shrink: 0;
-  }
-  .instagram-prefix .form-input {
-    border: none;
-    background: transparent;
-    border-radius: 0;
-    padding-left: 4px;
-  }
-  .instagram-prefix .form-input:focus { border-color: transparent; }
-
-  /* ── "Ver como visitante" button ─────────────────────────── */
-  .btn-visitor {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 18px;
-    border: 1px solid rgba(245,240,232,.22);
-    border-radius: 10px;
-    background: transparent;
-    color: rgba(245,240,232,.6);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 13px;
-    font-weight: 400;
-    cursor: pointer;
-    transition: border-color .2s, color .2s, background .2s;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .btn-visitor:hover {
-    border-color: rgba(245,240,232,.45);
-    color: #F5F0E8;
-    background: rgba(245,240,232,.05);
-  }
+  .instagram-prefix:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .instagram-prefix span { padding-left: 14px; font-size: var(--fs-md); color: var(--text-3); }
+  .instagram-prefix .ui-input { border: 0; background: transparent; box-shadow: none; padding-left: 4px; }
 
   /* ── Preview modal overlay ───────────────────────────────── */
   #preview-modal {
@@ -284,6 +198,7 @@
 <script src="business-auth.js"></script>
 <script src="identidad-negocio.js"></script>
 <script src="fotos-shared.js"></script>
+<script src="perfil-resumen.js"></script>
 <script src="geocode-shared.js"></script>
 <script src="onboarding-shared.js"></script>
 <script src="tour-shared.js"></script>
@@ -357,139 +272,168 @@ async function init() {
   renderPage(account);
   // El contenido se pinta por JS, así que el navegador no puede saltar solo al ancla
   // (el panel enlaza a /business/perfil#fotos para recordar subirlas).
+  // renderPage ya abre el bloque de fotos con #fotos.
   if (location.hash === '#fotos') document.getElementById('fotos')?.scrollIntoView({ block: 'start' });
 
   if (!onboarding) initTourForPage(account);
 }
 
+// Mi perfil, en cuatro bloques plegables (Datos, Horario, Fotos, Contacto). Cerrado,
+// cada bloque enseña en una línea lo que tiene o lo que le falta (perfil-resumen.js).
 function renderPage(account) {
+  const bloqueada = identidadBloqueada(account);
+  const ro = bloqueada ? ' readonly aria-readonly="true"' : '';
+  const abrirFotos = onboarding || location.hash === '#fotos';
   const content = document.getElementById('content');
   content.innerHTML = `
-    <div class="page-header" data-tour="perfil-intro" style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:32px;">
+    <div class="perfil">
+    <header class="ui-row ui-row-between perfil-head" data-tour="perfil-intro">
       <div>
-        <div class="page-label">Configuración</div>
-        <h1 class="page-title" style="margin-bottom:0">Mi perfil</h1>
+        <div class="ui-eyebrow">Configuración</div>
+        <h1 class="ui-h1">Mi perfil</h1>
       </div>
-      <button class="btn-visitor" onclick="openPreview()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <button type="button" class="ui-btn" onclick="openPreview()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
           <circle cx="12" cy="12" r="3"/>
         </svg>
         Ver como visitante
       </button>
-    </div>
+    </header>
 
-    <div id="alerts"></div>
-
-    <div class="profile-form">
-
-      <!-- Sobre el restaurante -->
-      <div class="section-sep">Sobre el restaurante</div>
-      <div class="form-group">
-        <label class="form-label" for="restaurant_name">Nombre del restaurante</label>
-        <input class="form-input" type="text" id="restaurant_name" placeholder="Nombre público del restaurante" value="${esc(account.restaurant_name ?? '')}"${identidadBloqueada(account) ? ' readonly aria-readonly="true"' : ''}>
-        <div class="form-hint">${identidadBloqueada(account)
-          ? 'Tu restaurante está verificado: para cambiar el nombre o la dirección, escríbenos a <a href="mailto:hola@yumlist.app" class="auth-link">hola@yumlist.app</a>.'
-          : 'El nombre con el que te conoce la gente, tal como aparece en tu puerta.'}</div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="direccion">Dirección</label>
-        <input class="form-input" type="text" id="direccion" placeholder="Carrer de la Diputació 123, 08011" value="${esc(account.address ?? '')}" autocomplete="street-address"${identidadBloqueada(account) ? ' readonly aria-readonly="true"' : ''}>
-        <div class="form-hint">La dirección completa. La usamos para situarte en el mapa y para relacionar las publicaciones de tus clientes con tu restaurante.</div>
-        <div class="geocode-status" id="geocode-status"></div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="ciudad">Ciudad</label>
-        <input class="form-input" type="text" id="ciudad" placeholder="Barcelona" value="${esc(account.city ?? '')}" autocomplete="address-level2"${identidadBloqueada(account) ? ' readonly aria-readonly="true"' : ''}>
-        <div class="form-hint">Nos sirve para agrupar restaurantes por zona.</div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="descripcion">Descripción</label>
-        <textarea class="form-input" id="descripcion" maxlength="300" rows="4"
-          placeholder="Cuéntanos qué hace especial a tu restaurante...">${esc(account.description ?? '')}</textarea>
-        <div class="form-hint">Dos o tres líneas sobre tu restaurante: qué se come, qué ambiente hay, qué te hace distinto. Es lo primero que lee alguien que no te conoce.</div>
-        <div class="char-counter" id="char-count">${(account.description ?? '').length}/300</div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="tipo_cocina">Tipo de cocina</label>
-        <input class="form-input" type="text" id="tipo_cocina" placeholder="Ej: Italiana, Japonesa, Mediterránea…" value="${esc(account.cuisine_type ?? '')}">
-        <div class="form-hint">Cómo describirías tu cocina en una o dos palabras: italiana, mediterránea, asiática, tapas, fusión… Ayuda a que te encuentren quienes buscan ese tipo de comida.</div>
-      </div>
-
-      <!-- Horario -->
-      <div class="section-sep">Horario</div>
-      <div class="form-hint" style="margin-top:0;margin-bottom:14px">Cuándo estás abierto, día a día. Admite horario partido (mediodía y noche) y días cerrados.</div>
-      <div id="hours-suggested-banner"></div>
-      <div id="hours-editor"></div>
-
-      <!-- Fotos -->
-      <div class="section-sep" id="fotos">Fotos del local</div>
-      <div id="photos-grid" class="photos-grid"></div>
-      <div class="form-hint" style="margin-top:0">Sube fotos de tu local y de tus platos (hasta 3). Es lo primero que se ve en tu perfil y en tu carta, así que elige las que mejor representen el sitio. Con luz natural funcionan mejor.</div>
-
-      <!-- Online -->
-      <div class="section-sep">Presencia online</div>
-      <div class="form-group">
-        <label class="form-label" for="reservas_url">Enlace a reservas</label>
-        <input class="form-input" type="url" id="reservas_url" placeholder="https://…" value="${esc(account.booking_url ?? '')}">
-        <div class="form-hint">Estamos trabajando para que puedas recibir reservas directamente desde yumlist. Mientras tanto, si usas otra plataforma, pega aquí tu enlace. Si no usas ninguna, déjalo vacío.</div>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="telefono_publico">Teléfono público</label>
-        <input class="form-input" type="tel" id="telefono_publico" placeholder="+34 900 000 000" value="${esc(account.public_phone ?? '')}">
-        <div class="form-hint">Este número lo verán tus clientes para llamarte. Es distinto del teléfono con el que te registraste, que no se muestra a nadie. Déjalo vacío si prefieres no mostrar ninguno.</div>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="instagram">Instagram</label>
-        <div class="instagram-prefix">
-          <span>@</span>
-          <input class="form-input" type="text" id="instagram" placeholder="nombrerestaurante" value="${esc(account.instagram ?? '')}">
+    <details class="ui-fold" id="bloque-datos" open>
+      <summary><span class="ui-fold-head"><span class="ui-fold-title">Datos del restaurante</span><span class="ui-fold-sum" id="sum-datos"></span></span></summary>
+      <div class="ui-fold-body">
+        <div class="ui-field">
+          <label class="ui-label" for="restaurant_name">Nombre del restaurante</label>
+          <input class="ui-input" type="text" id="restaurant_name" placeholder="Nombre público del restaurante" value="${esc(account.restaurant_name ?? '')}"${ro}>
+          <div class="ui-help">${bloqueada
+            ? 'Tu restaurante está verificado: para cambiar el nombre o la dirección, escríbenos a <a href="mailto:hola@yumlist.app">hola@yumlist.app</a>.'
+            : 'El nombre con el que te conoce la gente, tal como aparece en tu puerta.'}</div>
         </div>
-        <div class="form-hint">Tu cuenta, sin la arroba. Aparecerá en tu carta pública.</div>
+        <div class="ui-field">
+          <label class="ui-label" for="direccion">Dirección</label>
+          <input class="ui-input" type="text" id="direccion" placeholder="Carrer de la Diputació 123, 08011" value="${esc(account.address ?? '')}" autocomplete="street-address"${ro}>
+          <div class="ui-help">La dirección completa. La usamos para situarte en el mapa y para relacionar las publicaciones de tus clientes con tu restaurante.</div>
+          <div class="geocode-status" id="geocode-status"></div>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="ciudad">Ciudad</label>
+          <input class="ui-input" type="text" id="ciudad" placeholder="Barcelona" value="${esc(account.city ?? '')}" autocomplete="address-level2"${ro}>
+          <div class="ui-help">Nos sirve para agrupar restaurantes por zona.</div>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="descripcion">Descripción</label>
+          <textarea class="ui-input" id="descripcion" maxlength="300" rows="4"
+            placeholder="Cuéntanos qué hace especial a tu restaurante…">${esc(account.description ?? '')}</textarea>
+          <div class="char-counter" id="char-count"></div>
+          <div class="ui-help">Dos o tres líneas: qué se come, qué ambiente hay, qué te hace distinto. Es lo primero que lee alguien que no te conoce.</div>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="tipo_cocina">Tipo de cocina</label>
+          <input class="ui-input" type="text" id="tipo_cocina" placeholder="Mediterránea, italiana, tapas…" value="${esc(account.cuisine_type ?? '')}">
+          <div class="ui-help">En una o dos palabras. Ayuda a que te encuentren quienes buscan ese tipo de comida.</div>
+        </div>
       </div>
+    </details>
 
-      <!-- Carta -->
-      <div class="section-sep">Carta</div>
-      <div class="form-group">
-        <div class="form-hint" style="margin-top:0">Gestiona secciones, platos, precios y alérgenos en <a href="/business/carta" class="auth-link" style="font-size:inherit">tu carta digital →</a></div>
+    <details class="ui-fold" id="bloque-horario">
+      <summary><span class="ui-fold-head"><span class="ui-fold-title">Horario</span><span class="ui-fold-sum" id="sum-horario"></span></span></summary>
+      <div class="ui-fold-body">
+        <p class="ui-help" style="margin:0 0 var(--s3)">Cuándo estás abierto, día a día. Admite horario partido (mediodía y noche) y días cerrados.</p>
+        <div id="hours-suggested-banner"></div>
+        <div id="hours-editor"></div>
       </div>
+    </details>
 
-      <div style="margin-top:32px;display:flex;align-items:center;gap:16px">
-        <button class="btn-primary" id="save-btn" style="width:auto;padding:13px 36px;margin-top:0" onclick="saveProfile()">${onboarding ? 'Continuar' : 'Guardar cambios'}</button>
-        <div id="save-status" style="font-size:13px;color:rgba(245,240,232,.4)"></div>
+    <details class="ui-fold" id="fotos"${abrirFotos ? ' open' : ''}>
+      <summary><span class="ui-fold-head"><span class="ui-fold-title">Fotos del local</span><span class="ui-fold-sum" id="sum-fotos"></span></span></summary>
+      <div class="ui-fold-body">
+        <div id="photos-grid" class="photos-grid"></div>
+        <p class="ui-help" style="margin:0">Hasta 3 fotos de tu local o de tus platos. Es lo primero que se ve en tu perfil y en tu carta: elige las que mejor representen el sitio. Con luz natural funcionan mejor.</p>
       </div>
+    </details>
 
+    <details class="ui-fold" id="bloque-contacto">
+      <summary><span class="ui-fold-head"><span class="ui-fold-title">Contacto y reservas</span><span class="ui-fold-sum" id="sum-contacto"></span></span></summary>
+      <div class="ui-fold-body">
+        <div class="ui-field">
+          <label class="ui-label" for="telefono_publico">Teléfono público</label>
+          <input class="ui-input" type="tel" id="telefono_publico" placeholder="+34 900 000 000" value="${esc(account.public_phone ?? '')}" autocomplete="tel">
+          <div class="ui-help">Lo verán tus clientes para llamarte. Es distinto del teléfono con el que te registraste, que no se muestra a nadie. Déjalo vacío si prefieres no mostrar ninguno.</div>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="instagram">Instagram</label>
+          <div class="instagram-prefix">
+            <span aria-hidden="true">@</span>
+            <input class="ui-input" type="text" id="instagram" placeholder="nombrerestaurante" value="${esc(account.instagram ?? '')}" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="ui-help">Tu cuenta, sin la arroba. Aparecerá en tu carta pública.</div>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="reservas_url">Enlace a reservas</label>
+          <input class="ui-input" type="url" id="reservas_url" placeholder="https://…" value="${esc(account.booking_url ?? '')}" inputmode="url" autocapitalize="off">
+          <div class="ui-help">Si reservas con otra plataforma, pega aquí tu enlace. Si no usas ninguna, déjalo vacío.</div>
+        </div>
+      </div>
+    </details>
+
+    <p class="ui-small perfil-carta">Secciones, platos, precios y alérgenos se editan en <a href="/business/carta" class="ui-link">tu carta →</a></p>
+
+    <div class="ui-savebar" id="savebar">
+      <div class="ui-msg" id="save-msg" aria-live="polite"></div>
+      <button type="button" class="ui-btn ui-btn-primary" id="save-btn" onclick="saveProfile()">${onboarding ? 'Continuar' : 'Guardar cambios'}</button>
+    </div>
     </div>
   `;
 
   renderPhotos();
   renderHoursEditor();
+  vigilarBarraGuardar(document.getElementById('savebar'));
 
   // Re-geocodifica al perder el foco en dirección/ciudad — mismo patrón que
   // registro.html, misma función compartida (geocode-shared.js).
   // Verificado: la dirección no se puede cambiar desde aquí, no hay nada que geocodificar.
-  if (!identidadBloqueada(account)) {
+  if (!bloqueada) {
     document.getElementById('direccion').addEventListener('blur', runGeocode);
     document.getElementById('ciudad').addEventListener('blur', () => {
       if (document.getElementById('direccion').value.trim()) runGeocode();
     });
   }
 
-  // Char counter
+  // Contador de la descripción y resúmenes de los bloques, al escribir.
   const desc = document.getElementById('descripcion');
   const counter = document.getElementById('char-count');
-  desc.addEventListener('input', () => {
+  const contar = () => {
     const len = desc.value.length;
     counter.textContent = `${len}/300`;
     counter.className = 'char-counter' + (len > 280 ? ' warn' : '') + (len >= 300 ? ' over' : '');
-  });
-  const initLen = desc.value.length;
-  counter.textContent = `${initLen}/300`;
-  counter.className = 'char-counter' + (initLen > 280 ? ' warn' : '') + (initLen >= 300 ? ' over' : '');
+  };
+  desc.addEventListener('input', contar);
+  contar();
+  content.addEventListener('input', actualizarResumenes);
+  actualizarResumenes();
+}
+
+function pintarResumen(id, { texto, falta }) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = texto;
+  el.classList.toggle('ui-falta', !!falta);
+}
+
+function actualizarResumenes() {
+  const val = id => document.getElementById(id)?.value ?? '';
+  pintarResumen('sum-datos', resumenDatos({ nombre: val('restaurant_name'), cocina: val('tipo_cocina'), descripcion: val('descripcion') }));
+  pintarResumen('sum-horario', { texto: (hoursState.isSuggested ? 'Sugerido, sin revisar: ' : '') + resumenHorario(hoursState.days), falta: hoursState.isSuggested });
+  pintarResumen('sum-fotos', resumenFotos(photoPaths.filter(p => !removePhotos.includes(p)).length + newPhotoFiles.length));
+  pintarResumen('sum-contacto', resumenContacto({ telefono: val('telefono_publico'), instagram: val('instagram'), reservas: val('reservas_url') }));
+}
+
+// Abre el bloque que contiene un campo (para llevar a él un error).
+function abrirBloque(el) {
+  const fold = el && el.closest('details');
+  if (fold) fold.open = true;
 }
 
 function renderPhotos() {
@@ -499,13 +443,13 @@ function renderPhotos() {
   let html = '';
 
   // Existing saved photos
-  photoPaths.forEach((path) => {
+  photoPaths.forEach((path, i) => {
     if (removePhotos.includes(path)) return;
     const { data: pubData } = sb.storage.from('business-docs').getPublicUrl(path);
     const url = pubData.publicUrl;
     html += `<div class="photo-slot">
       <img src="${esc(url)}" alt="">
-      <button class="photo-remove" onclick="removeSavedPhoto('${path}')" title="Eliminar">×</button>
+      <button type="button" class="photo-remove" onclick="removeSavedPhoto(${i})" aria-label="Quitar esta foto">×</button>
     </div>`;
   });
 
@@ -514,7 +458,7 @@ function renderPhotos() {
     const url = URL.createObjectURL(file);
     html += `<div class="photo-slot">
       <img src="${url}" alt="">
-      <button class="photo-remove" onclick="removeNewPhoto(${i})" title="Eliminar">×</button>
+      <button type="button" class="photo-remove" onclick="removeNewPhoto(${i})" aria-label="Quitar esta foto">×</button>
     </div>`;
   });
 
@@ -522,7 +466,7 @@ function renderPhotos() {
   const currentCount = photoPaths.filter(p => !removePhotos.includes(p)).length + newPhotoFiles.length;
   if (currentCount < 3) {
     html += `<label class="photo-add" title="Añadir foto">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
       </svg>
       <span>Añadir foto</span>
@@ -531,10 +475,12 @@ function renderPhotos() {
   }
 
   grid.innerHTML = html;
+  actualizarResumenes();
 }
 
-function removeSavedPhoto(path) {
-  if (!removePhotos.includes(path)) removePhotos.push(path);
+function removeSavedPhoto(i) {
+  const path = photoPaths[i];
+  if (path && !removePhotos.includes(path)) removePhotos.push(path);
   renderPhotos();
 }
 
@@ -550,14 +496,13 @@ async function addPhoto(e) {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
-  const status = document.getElementById('save-status');
-  status.textContent = 'Preparando la foto…';
+  const msg = document.getElementById('save-msg');
+  mensajeGuardar(msg, 'Preparando la foto…');
   try {
     newPhotoFiles.push(await prepararFoto(file));
-    status.textContent = '';
+    mensajeGuardar(msg, 'Foto lista. Se subirá al guardar.');
   } catch (err) {
-    status.textContent = '';
-    showAlert(esc(err instanceof ErrorFoto ? err.message : 'No hemos podido preparar la foto. Prueba con otra.'), 'error', { persist: true });
+    mensajeGuardar(msg, err instanceof ErrorFoto ? err.message : 'No hemos podido preparar la foto. Prueba con otra.', 'error');
     return;
   }
   renderPhotos();
@@ -595,41 +540,42 @@ function renderHoursEditor() {
   const banner = document.getElementById('hours-suggested-banner');
   if (banner) {
     banner.innerHTML = hoursState.isSuggested
-      ? `<div class="alert alert-info" style="margin-bottom:14px">Horario sugerido (mediodía y noche, todos los días) — revísalo y ajústalo a tu caso antes de guardar.</div>`
+      ? `<div class="alert alert-warning" style="margin-bottom:var(--s3)">Es un horario sugerido (mediodía y noche, todos los días). Ajústalo a tu caso antes de guardar.</div>`
       : '';
   }
 
   const el = document.getElementById('hours-editor');
   if (!el) return;
   el.innerHTML = DAYS.map(renderDayCard).join('');
+  actualizarResumenes();
 }
 
 function renderDayCard(d) {
   const day = hoursState.days[d.key];
   const shiftsHtml = day.open ? day.shifts.map((s, si) => `
     <div class="shift-row">
-      <input type="time" class="form-input shift-time" value="${s.open}" onchange="onShiftChange('${d.key}', ${si}, 'open', this.value)">
-      <span class="shift-sep">–</span>
-      <input type="time" class="form-input shift-time" value="${s.close}" onchange="onShiftChange('${d.key}', ${si}, 'close', this.value)">
+      <input type="time" class="ui-input shift-time" value="${esc(s.open)}" aria-label="${d.label}, turno ${si + 1}: abre" onchange="onShiftChange('${d.key}', ${si}, 'open', this.value)">
+      <span class="shift-sep" aria-hidden="true">–</span>
+      <input type="time" class="ui-input shift-time" value="${esc(s.close)}" aria-label="${d.label}, turno ${si + 1}: cierra" onchange="onShiftChange('${d.key}', ${si}, 'close', this.value)">
       ${day.shifts.length > 1
-        ? `<button type="button" class="icon-btn danger" onclick="removeShift('${d.key}', ${si})" title="Quitar turno">✕</button>`
+        ? `<button type="button" class="ui-btn ui-btn-quiet shift-remove" onclick="removeShift('${d.key}', ${si})" aria-label="Quitar este turno del ${d.label.toLowerCase()}">✕</button>`
         : `<span class="shift-spacer"></span>`}
     </div>
   `).join('') : '';
 
   return `
-    <div class="section-card hours-day-card">
+    <div class="hours-day">
       <div class="hours-day-head">
         <label class="toggle">
-          <input type="checkbox" ${day.open ? 'checked' : ''} onchange="toggleDayOpen('${d.key}', this.checked)">
+          <input type="checkbox" ${day.open ? 'checked' : ''} aria-label="${d.label}: abierto" onchange="toggleDayOpen('${d.key}', this.checked)">
           <span class="toggle-slider"></span>
         </label>
-        <span class="hours-day-label">${d.label}${!day.open ? ' <span class="hours-closed-tag">(cerrado)</span>' : ''}</span>
-        ${day.open ? `<button type="button" class="btn-sm" onclick="toggleCopyPanel('${d.key}')">⧉ Copiar</button>` : ''}
+        <span class="hours-day-label">${d.label}${!day.open ? ' <span class="hours-closed-tag">cerrado</span>' : ''}</span>
+        ${day.open ? `<button type="button" class="ui-btn ui-btn-quiet" onclick="toggleCopyPanel('${d.key}')" aria-expanded="${copyOpenFor === d.key}">Copiar a…</button>` : ''}
       </div>
       ${day.open ? `
         <div class="hours-shifts">${shiftsHtml}</div>
-        <button type="button" class="add-row-btn" onclick="addShift('${d.key}')">+ Añadir turno</button>
+        <button type="button" class="ui-btn ui-btn-quiet hours-add" onclick="addShift('${d.key}')">+ Añadir turno</button>
       ` : ''}
       ${copyOpenFor === d.key ? renderCopyPanel(d.key) : ''}
     </div>
@@ -640,20 +586,21 @@ function renderCopyPanel(sourceKey) {
   const options = DAYS.filter(d => d.key !== sourceKey);
   return `
     <div class="copy-panel">
-      <div class="copy-panel-label">Copiar el horario de ${DAYS.find(d => d.key === sourceKey).label} a:</div>
+      <div class="ui-small">Copiar el horario del ${DAYS.find(d => d.key === sourceKey).label.toLowerCase()} a:</div>
       <div class="copy-chips">
-        <button type="button" class="copy-chip-preset" onclick="selectCopyPreset('${sourceKey}')">Lun–Vie</button>
+        <button type="button" class="ui-btn" style="min-height:40px" onclick="selectCopyPreset('${sourceKey}')">De lunes a viernes</button>
         ${options.map(d => `
           <label class="copy-chip">
             <input type="checkbox" value="${d.key}">
-            ${d.label.slice(0, 3)}
+            ${d.label}
           </label>
         `).join('')}
       </div>
       <div class="copy-panel-actions">
-        <button type="button" class="btn-sm" onclick="applyCopy('${sourceKey}')">Aplicar</button>
-        <button type="button" class="btn-sm" onclick="toggleCopyPanel('${sourceKey}')">Cancelar</button>
+        <button type="button" class="ui-btn ui-btn-primary" onclick="applyCopy('${sourceKey}')">Copiar</button>
+        <button type="button" class="ui-btn ui-btn-quiet" onclick="toggleCopyPanel('${sourceKey}')">Cancelar</button>
       </div>
+      <div class="ui-msg ui-msg-error" id="copy-msg" role="alert"></div>
     </div>
   `;
 }
@@ -672,7 +619,7 @@ function selectCopyPreset(sourceKey) {
 
 function applyCopy(sourceKey) {
   const targets = [...document.querySelectorAll('.copy-panel input[type=checkbox]:checked')].map(cb => cb.value);
-  if (targets.length === 0) { alert('Elige al menos un día.'); return; }
+  if (targets.length === 0) { mensajeGuardar(document.getElementById('copy-msg'), 'Elige al menos un día.', 'error'); return; }
   const source = hoursState.days[sourceKey];
   targets.forEach(key => {
     hoursState.days[key] = { open: source.open, shifts: source.shifts.map(s => ({ ...s })) };
@@ -711,6 +658,7 @@ function onShiftChange(key, idx, field, value) {
     const banner = document.getElementById('hours-suggested-banner');
     if (banner) banner.innerHTML = '';
   }
+  actualizarResumenes();
 }
 
 function toMinutes(hhmm) {
@@ -795,12 +743,15 @@ function checkOnboardingCoreData() {
   ]) {
     const el = document.getElementById(id);
     if (!el.value.trim()) {
-      showAlert(mensaje, 'error', { persist: true });
+      showAlert(mensaje, 'error');
       el.classList.add('error');
+      el.setAttribute('aria-invalid', 'true');
+      abrirBloque(el);
       el.focus();
       return false;
     }
     el.classList.remove('error');
+    el.removeAttribute('aria-invalid');
   }
   return true;
 }
@@ -808,25 +759,26 @@ function checkOnboardingCoreData() {
 async function saveProfile() {
   if (onboarding && !checkOnboardingCoreData()) return;
 
-  const alerts = document.getElementById('alerts');
-  alerts.innerHTML = '';
+  showAlert('');
 
   // Validar el horario ANTES de tocar fotos/red — si hay un solape real, no
   // tiene sentido subir nada todavía. Los errores bloquean; los avisos (turno
   // inusualmente largo) piden confirmación explícita antes de seguir.
   const { errors, warnings } = validateHours(hoursState);
   if (errors.length > 0) {
-    showAlert(errors.join('<br>'), 'error');
+    const bloque = document.getElementById('bloque-horario');
+    bloque.open = true;
+    bloque.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    showAlert(errors, 'error');
     return;
   }
   if (warnings.length > 0 && !confirm(warnings.join('\n\n') + '\n\n¿Guardar el horario tal cual?')) {
     return;
   }
 
-  const btn    = document.getElementById('save-btn');
-  const status = document.getElementById('save-status');
+  const btn = document.getElementById('save-btn');
   btn.disabled = true;
-  status.textContent = 'Guardando…';
+  showAlert('Guardando…');
 
   // 1. Subir las fotos nuevas (ya preparadas como JPEG al elegirlas).
   //    Si una falla, se borran las que ya se habían subido en este intento.
@@ -836,9 +788,8 @@ async function saveProfile() {
     const { error } = await sb.storage.from('business-docs').upload(path, file, { upsert: false, contentType: 'image/jpeg' });
     if (error) {
       if (subidas.length) sb.storage.from('business-docs').remove(subidas);
-      showAlert(traducirError(error, 'No hemos podido subir la foto. Inténtalo de nuevo.'), 'error', { persist: true });
+      showAlert(traducirError(error, 'No hemos podido subir la foto. Inténtalo de nuevo.'), 'error');
       btn.disabled = false;
-      status.textContent = '';
       return;
     }
     subidas.push(path);
@@ -880,9 +831,8 @@ async function saveProfile() {
   if (updateError) {
     // No se ha guardado nada: fuera las fotos recién subidas; las de antes siguen intactas.
     if (subidas.length) sb.storage.from('business-docs').remove(subidas);
-    showAlert(traducirError(updateError, 'No hemos podido guardar los cambios. Inténtalo de nuevo.'), 'error', { persist: true });
+    showAlert(traducirError(updateError, 'No hemos podido guardar los cambios. Inténtalo de nuevo.'), 'error');
     btn.disabled = false;
-    status.textContent = '';
     return;
   }
 
@@ -899,29 +849,21 @@ async function saveProfile() {
   Object.assign(bizAccount, updates);
 
   if (onboarding) {
-    status.textContent = '✓ Guardado';
+    showAlert('✓ Guardado');
     markPerfilOnboardingDone(bizAccount.id);   // que la bienvenida no vuelva a salir
     goToNextOnboardingStep();
     return;
   }
 
-  btn.disabled    = false;
-  status.textContent = '✓ Cambios guardados';
-  setTimeout(() => { status.textContent = ''; }, 3000);
+  btn.disabled = false;
+  showAlert('✓ Cambios guardados', 'ok');
   renderPhotos();
 }
 
-// opts.persist: el aviso no desaparece solo y se lleva la pantalla hasta él (en el
-// móvil el formulario es largo y el botón de guardar queda muy por debajo).
-function showAlert(msg, type, opts) {
-  const alerts = document.getElementById('alerts');
-  if (!alerts) return;
-  alerts.innerHTML = `<div class="alert alert-${type}" style="margin-bottom:20px">${msg}</div>`;
-  if (opts && opts.persist) {
-    alerts.scrollIntoView({ block: 'center' });
-    return;
-  }
-  setTimeout(() => { alerts.innerHTML = ''; }, 4000);
+// Mensajes del guardado: junto al botón, en la barra que siempre está a la vista (A22).
+// Los errores se quedan hasta el siguiente intento. Texto plano o lista de textos.
+function showAlert(msg, type) {
+  mensajeGuardar(document.getElementById('save-msg'), msg, type);
 }
 
 // ── Visitor preview ───────────────────────────────────────────
@@ -1046,15 +988,6 @@ function normalizeBookingUrl(raw) {
   if (!s) return null;
   if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s.replace(/^\/+/, '');
   return /^https?:\/\//i.test(s) ? s : null;
-}
-
-// Escape HTML special chars for inline content
-function esc(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 ejecutarPagina(init);
