@@ -85,6 +85,7 @@
   }
   .instagram-prefix:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .instagram-prefix span { padding-left: 14px; font-size: var(--fs-md); color: var(--text-3); }
+  .resumen-semanal { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); cursor: pointer; }
   .instagram-prefix .ui-input { border: 0; background: transparent; box-shadow: none; padding-left: 4px; }
 
   /* ── Preview modal overlay ───────────────────────────────── */
@@ -380,6 +381,14 @@ function renderPage(account) {
           <input class="ui-input" type="url" id="reservas_url" placeholder="https://…" value="${esc(account.booking_url ?? '')}" inputmode="url" autocapitalize="off">
           <div class="ui-help">Si reservas con otra plataforma, pega aquí tu enlace. Si no usas ninguna, déjalo vacío.</div>
         </div>
+        ${'resumen_semanal' in account ? `
+        <div class="ui-field">
+          <label class="resumen-semanal">
+            <span class="toggle"><input type="checkbox" id="resumen_semanal" ${account.resumen_semanal ? 'checked' : ''}><span class="toggle-slider"></span></span>
+            <span class="ui-label" style="margin:0">Recibir el resumen de los lunes</span>
+          </label>
+          <div class="ui-help">Un correo corto cada lunes a las 9:00 con las visitas a tu carta y las menciones de la semana, solo de tu restaurante. Llega cuando el restaurante está verificado y ha habido actividad. Cada correo trae un enlace para darte de baja.</div>
+        </div>` : ''}
       </div>
     </details>
 
@@ -835,6 +844,9 @@ async function saveProfile() {
     public_phone:    document.getElementById('telefono_publico').value.trim() || null,
     instagram:       document.getElementById('instagram').value.trim().replace(/^@/, '') || null,
   };
+  // Resumen semanal: solo si la cuenta ya tiene la columna (migración del resumen
+  // aplicada). Antes no se envía: PostgREST rechazaría el guardado entero.
+  if ('resumen_semanal' in bizAccount) cambios.resumen_semanal = document.getElementById('resumen_semanal').checked;
 
   // Solo se tocan lat/lng/address_components si hubo un geocoding con éxito
   // esta sesión — si el dueño no cambió la dirección, no se sobrescriben.
