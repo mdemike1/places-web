@@ -135,7 +135,8 @@ body { background: var(--ink); color: var(--cream); font-family: var(--sans); mi
 .yumlist-btn:hover { background: rgba(245,240,232,.14); }
 .yumlist-privacy { font-size: 10.5px; color: rgba(245,240,232,.25); margin-top: 20px; line-height: 1.6; max-width: 380px; margin-left: auto; margin-right: auto; }
 .yumlist-privacy a { color: rgba(245,240,232,.4); }
-.yumlist-extra-links { display: flex; justify-content: center; gap: 18px; margin-top: 16px; font-size: 12px; }
+.yumlist-extra-links { display: flex; justify-content: center; flex-wrap: wrap; column-gap: 18px; margin-top: 8px; font-size: 13px; }
+.yumlist-extra-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .yumlist-extra-links a { color: rgba(245,240,232,.4); text-decoration: none; }
 .yumlist-extra-links a:hover { color: var(--cream); }
 </style>
@@ -149,6 +150,7 @@ body { background: var(--ink); color: var(--cream); font-family: var(--sans); mi
 <script src="/assets/vendor/supabase-js-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="/alergenos-shared.js"></script>
 <script src="/posts-fotos-shared.js"></script>
+<script src="/telefono-shared.js"></script>
 <script>
 const SUPABASE_URL = 'https://klkksarpfcohfqirxwoe.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtsa2tzYXJwZmNvaGZxaXJ4d29lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNDMwMTUsImV4cCI6MjA4OTYxOTAxNX0.ep8NgjugAIAW07qRdlM4A2ScHEHteDBaRQMOmGKPTtE';
@@ -391,7 +393,7 @@ async function init() {
   if (!businessId) { showNotFound(); return; }
 
   const { data: biz, error } = await sb.from('business_public')
-    .select('id, restaurant_name, description, photos, city, lat, lng, instagram, booking_url, schedule, hours')
+    .select('id, restaurant_name, description, photos, city, lat, lng, instagram, booking_url, schedule, hours, public_phone')
     .eq('id', businessId)
     .maybeSingle();
 
@@ -624,6 +626,11 @@ function renderYumlistFooter() {
   }
   if (safeUrl(account.booking_url)) {
     extraLinks.push(`<a href="${esc(safeUrl(account.booking_url))}" target="_blank" rel="noopener">Reservar</a>`);
+  }
+  // Teléfono público (A14): solo si lo hay. href solo con dígitos y +; el número, con esc().
+  const telHref = enlaceTelefono(account.public_phone);
+  if (telHref) {
+    extraLinks.push(`<a href="${telHref}">Llamar al ${esc(String(account.public_phone).trim())}</a>`);
   }
 
   wrap.innerHTML = `

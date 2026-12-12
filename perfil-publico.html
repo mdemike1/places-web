@@ -80,6 +80,10 @@ body { background: var(--ink); color: var(--cream); font-family: var(--sans); mi
   transition: background .2s;
 }
 .maps-btn:hover { background: rgba(245,240,232,.1); }
+.contact-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.maps-btn { min-height: 44px; }
+.call-btn { background: rgba(196,98,45,.16); border-color: rgba(196,98,45,.45); }
+.call-btn:hover { background: rgba(196,98,45,.26); }
 
 /* Vista previa de la carta — contenido real (nombre + precio), sin
    interactividad ni fotos: eso vive en /r/{id}, no se duplica el motor
@@ -146,6 +150,7 @@ body { background: var(--ink); color: var(--cream); font-family: var(--sans); mi
      rechazado por el navegador). Mismo fallo de fondo que ya tuvo la foto de
      portada de carta-publica.html en /r/{id}. -->
 <script src="/public-shared.js"></script>
+<script src="/telefono-shared.js"></script>
 <script src="/posts-fotos-shared.js"></script>
 <script>
 const businessId = getBusinessIdFromUrl(['n']);
@@ -164,7 +169,7 @@ async function init() {
   if (!businessId) { showNotFound(); return; }
 
   const { data: biz, error } = await sb.from('business_public')
-    .select('id, restaurant_name, description, cuisine_type, city, lat, lng, instagram, booking_url, schedule, hours, photos, has_menu, address')
+    .select('id, restaurant_name, description, cuisine_type, city, lat, lng, instagram, booking_url, schedule, hours, photos, has_menu, address, public_phone')
     .eq('id', businessId)
     .maybeSingle();
 
@@ -198,19 +203,26 @@ function metaLineHtml() {
   return parts.length ? `<div class="meta-line">${parts.map(esc).join(' · ')}</div>` : '';
 }
 
+// Dirección, "Cómo llegar" y, si el restaurante ha puesto un teléfono público,
+// "Llamar" (A14). El href tel: solo lleva dígitos y + (telefono-shared.js); el
+// número que se lee pasa por esc().
 function addressBlockHtml() {
   const hasAddress = !!account.address;
   const hasCoords = account.lat != null && account.lng != null;
-  if (!hasAddress && !hasCoords) return '';
+  const telHref = enlaceTelefono(account.public_phone);
+  if (!hasAddress && !hasCoords && !telHref) return '';
 
-  const mapsHref = hasCoords
+  const mapsHref = !hasAddress && !hasCoords ? null : hasCoords
     ? `https://www.google.com/maps/search/?api=1&query=${account.lat},${account.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(account.address + ' ' + (account.city || ''))}`;
 
   return `
     <div class="address-block">
       ${hasAddress ? `<div class="address-text">${esc(account.address)}</div>` : ''}
-      <a class="maps-btn" href="${mapsHref}" target="_blank" rel="noopener">Cómo llegar →</a>
+      <div class="contact-actions">
+        ${telHref ? `<a class="maps-btn call-btn" href="${telHref}">Llamar al ${esc(String(account.public_phone).trim())}</a>` : ''}
+        ${mapsHref ? `<a class="maps-btn" href="${mapsHref}" target="_blank" rel="noopener">Cómo llegar →</a>` : ''}
+      </div>
     </div>`;
 }
 
