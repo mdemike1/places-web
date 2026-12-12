@@ -5,6 +5,7 @@
 // Requiere, en este orden, cargados antes en la página:
 //   1. /assets/vendor/qrcode-generator-2.0.4.js (define `qrcode`)
 //   2. business-auth.js (define `esc()`)
+//   3. /origen-shared.js (enlaces con ?o=…)
 
 // La URL nunca lleva el nombre del restaurante, solo business_accounts.id — es lo
 // único que no cambia nunca, aunque el restaurante se renombre. El QR impreso en
@@ -16,7 +17,7 @@ function publicMenuUrl(businessId) {
 // Copiado: un aviso pequeño. Si el navegador no deja copiar, un diálogo con el
 // enlace ya seleccionado para copiarlo a mano (avisar/dialogo, business-auth.js).
 function copyPublicLink(businessId) {
-  const url = publicMenuUrl(businessId);
+  const url = enlaceConOrigen(publicMenuUrl(businessId), 'link');
   const aMano = () => dialogo({
     titulo: 'Copia el enlace',
     texto: 'Tu navegador no nos deja copiarlo. Mantén pulsado el enlace (o pulsa Ctrl+C) para copiarlo.',
@@ -46,7 +47,9 @@ function downloadQR(businessId) {
   }
   try {
     const qr = qrcode(0, 'M'); // 0 = detecta automáticamente el tamaño necesario; M = corrección de errores media
-    qr.addData(publicMenuUrl(businessId));
+    // Los QR que se descargan desde ahora llevan ?o=qr; los ya impresos siguen
+    // funcionando igual (misma dirección, sin origen).
+    qr.addData(enlaceConOrigen(publicMenuUrl(businessId), 'qr'));
     qr.make();
     const link = document.createElement('a');
     link.download = `yumlist-qr-${businessId}.gif`; // qrcode-generator produce GIF (sin canvas), no PNG — perfecto para blanco y negro, sin pérdida
@@ -57,6 +60,54 @@ function downloadQR(businessId) {
     console.error('[qr]', e);
     avisar('No se pudo generar el QR. Recarga la página y vuelve a intentarlo.', 'error');
   }
+}
+
+// ── Compartir la carta (D15) ────────────────────────────────────────────────
+// WhatsApp abre wa.me con el mensaje ya escrito; Instagram no deja publicar desde
+// la web, así que se copia el enlace y se explica dónde pegarlo. Cada opción lleva
+// su origen (?o=wa / ig / link) para saber en Métricas de dónde vienen las visitas.
+function abrirCompartir(businessId, nombre) {
+  const base = publicMenuUrl(businessId);
+  const url = o => enlaceConOrigen(base, o);
+  const texto = `Mira la carta de ${nombre || 'nuestro restaurante'}: ${url('wa')}`;
+  const d = document.createElement('dialog');
+  d.className = 'ui-dialog compartir';
+  d.setAttribute('aria-labelledby', 'compartir-titulo');
+  d.innerHTML = `
+    <h2 class="ui-h3" id="compartir-titulo">Compartir tu carta</h2>
+    <p class="ui-small">Así tus clientes la tienen a mano. En Métricas verás de dónde llegan las visitas.</p>
+    <div class="compartir-opciones">
+      <a class="ui-btn ui-btn-block" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener" data-cerrar>WhatsApp</a>
+      <button type="button" class="ui-btn ui-btn-block" data-copiar="ig">Instagram</button>
+      <button type="button" class="ui-btn ui-btn-block" data-copiar="link">Copiar enlace</button>
+      ${navigator.share ? '<button type="button" class="ui-btn ui-btn-block ui-btn-quiet" data-nativo>Otras apps…</button>' : ''}
+    </div>
+    <div class="ui-msg" id="compartir-msg" aria-live="polite"></div>
+    <div class="ui-dialog-acciones"><button type="button" class="ui-btn ui-btn-quiet" data-cerrar>Cerrar</button></div>`;
+  document.body.appendChild(d);
+  const msg = d.querySelector('#compartir-msg');
+  const copiar = async (enlace, ok) => {
+    try {
+      await navigator.clipboard.writeText(enlace);
+      mensajeGuardar(msg, ok, 'ok');
+    } catch (_) {
+      // Sin portapapeles: el enlace, seleccionable, para copiarlo a mano.
+      msg.className = 'ui-msg';
+      msg.innerHTML = `Cópialo a mano: <input class="ui-input" readonly value="${esc(enlace)}" aria-label="Enlace de tu carta" style="margin-top:var(--s2)">`;
+      msg.querySelector('input').select();
+    }
+  };
+  d.addEventListener('click', e => {
+    const b = e.target.closest('[data-copiar],[data-nativo],[data-cerrar]');
+    if (!b) return;
+    if (b.dataset.copiar === 'ig') copiar(url('ig'), 'Enlace copiado. Pégalo en tu biografía de Instagram o en una historia con el sticker «Enlace».');
+    else if (b.dataset.copiar === 'link') copiar(url('link'), 'Enlace copiado.');
+    else if (b.hasAttribute('data-nativo')) navigator.share({ title: nombre || 'Carta', text: `Mira la carta de ${nombre || 'nuestro restaurante'}`, url: url('link') }).catch(() => {});
+    else if (b.hasAttribute('data-cerrar')) setTimeout(() => d.close(), 0);
+  });
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
+  d.querySelector('.compartir-opciones .ui-btn').focus();
 }
 
 // Pinta la tarjeta de enlace + botones dentro del contenedor dado. Cada página
@@ -80,8 +131,12 @@ function renderPublicLinkCard(containerId, businessId, opts) {
       <div class="public-link-hint${verificado ? ' es-verificado' : ''}">${hint}</div>
     </div>
     <div class="public-link-actions">
-      <button type="button" class="ui-btn" onclick="copyPublicLink('${businessId}')">Copiar enlace</button>
+      ${verificado
+        ? `<button type="button" class="ui-btn" data-compartir>Compartir carta</button>`
+        : `<button type="button" class="ui-btn" onclick="copyPublicLink('${businessId}')">Copiar enlace</button>`}
       <button type="button" class="ui-btn ui-btn-primary" onclick="downloadQR('${businessId}')">Descargar QR</button>
     </div>
   `;
+  const compartir = el.querySelector('[data-compartir]');
+  if (compartir) compartir.addEventListener('click', () => abrirCompartir(businessId, opts && opts.nombre));
 }

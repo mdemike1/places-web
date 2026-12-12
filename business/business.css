@@ -1344,6 +1344,8 @@ textarea.ui-input { min-height: 104px; resize: vertical; line-height: 1.5; paddi
 .ui-dialog .ui-small { margin-top: var(--s2); }
 .ui-dialog .ui-label { margin-top: var(--s4); }
 .ui-dialog-acciones { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s5); }
+.compartir-opciones { display: grid; gap: var(--s2); margin-top: var(--s4); }
+.compartir .ui-msg { margin-top: var(--s3); }
 .ui-btn-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
 .ui-btn-danger:hover { background: rgba(233,132,111,.22); border-color: var(--danger); }
 

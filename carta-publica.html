@@ -168,6 +168,7 @@ body { background: var(--ink); color: var(--cream); font-family: var(--sans); mi
 <script src="/alergenos-shared.js"></script>
 <script src="/posts-fotos-shared.js"></script>
 <script src="/telefono-shared.js"></script>
+<script src="/origen-shared.js"></script>
 <script>
 const SUPABASE_URL = 'https://klkksarpfcohfqirxwoe.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtsa2tzYXJwZmNvaGZxaXJ4d29lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwNDMwMTUsImV4cCI6MjA4OTYxOTAxNX0.ep8NgjugAIAW07qRdlM4A2ScHEHteDBaRQMOmGKPTtE';
@@ -406,6 +407,18 @@ function setupPageClose() {
   window.addEventListener('pagehide', sendPageClose);
 }
 
+// De dónde llega la visita (?o=qr|wa|ig|link, origen-shared.js). Se lee una vez y se
+// quita de la barra de direcciones: si alguien copia la URL y la reenvía, esa nueva
+// visita no hereda el origen. Sin ?o (los QR ya impresos): sin origen.
+const origenVisita = origenDeVisita(location.search);
+if (new URLSearchParams(location.search).has('o')) {
+  try {
+    const u = new URL(location.href);
+    u.searchParams.delete('o');
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  } catch (_) {}
+}
+
 async function init() {
   if (!businessId) { showNotFound(); return; }
 
@@ -428,7 +441,7 @@ async function init() {
   account = biz;
   document.title = `${account.restaurant_name || 'Carta'} — yumlist`;
 
-  trackEvent('page_view');
+  trackEvent('page_view', origenVisita ? { origen: origenVisita } : null);
   setupPageClose();
 
   menus = menuRes.data ?? [];
