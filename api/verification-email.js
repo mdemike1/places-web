@@ -62,9 +62,9 @@ function rejectedEmail(restaurantName, adminNote) {
     <p style="margin:0 0 16px;">${greetingHtml}</p>
     <p style="margin:0 0 16px;">Hemos revisado la documentación que enviaste y todavía no hemos podido verificarla.</p>
     ${noteHtml}
-    <p style="margin:0;color:#F5F0E8;">No pasa nada — puedes volver a intentarlo cuando quieras. Sube un documento nuevo desde tu panel y lo revisamos de nuevo, normalmente en 24–48h.</p>
+    <p style="margin:0;color:#F5F0E8;">No pasa nada — puedes volver a intentarlo cuando quieras. Sube un documento nuevo desde tu panel y lo revisamos de nuevo, normalmente en menos de 48 horas.</p>
   `;
-  const text = `${heading}\n\n${greetingText}\n\nHemos revisado la documentación que enviaste y todavía no hemos podido verificarla.${noteText}\n\nNo pasa nada — puedes volver a intentarlo cuando quieras. Sube un documento nuevo desde tu panel y lo revisamos de nuevo, normalmente en 24–48h.\n\n— El equipo de yumlist\nyumlist.app/business/verificacion`;
+  const text = `${heading}\n\n${greetingText}\n\nHemos revisado la documentación que enviaste y todavía no hemos podido verificarla.${noteText}\n\nNo pasa nada — puedes volver a intentarlo cuando quieras. Sube un documento nuevo desde tu panel y lo revisamos de nuevo, normalmente en menos de 48 horas.\n\n— El equipo de yumlist\nyumlist.app/business/verificacion`;
   const html = renderEmailHtml({
     preheader: 'Necesitamos un documento más para verificarte.',
     heading,

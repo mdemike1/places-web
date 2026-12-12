@@ -33,8 +33,8 @@ function marcaQrDescargado(businessId) { try { localStorage.setItem(qrDescargado
 function qrDescargado(businessId) { try { return localStorage.getItem(qrDescargadoKey(businessId)) === '1'; } catch (_) { return false; } }
 
 function downloadQR(businessId) {
-  // Comprobación explícita: si el CDN falla o tarda, esto evita un error mudo
-  // en consola y le dice al dueño qué hacer.
+  // Comprobación explícita: si la librería del QR (/assets/vendor) no ha llegado a
+  // cargar, esto evita un error mudo en consola y le dice al dueño qué hacer.
   if (typeof qrcode === 'undefined') {
     alert('No se pudo preparar el código QR. Recarga la página y vuelve a intentarlo; si sigue sin funcionar, escríbenos a hola@yumlist.app.');
     return;
