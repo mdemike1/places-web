@@ -49,6 +49,7 @@ async function irAlLoginCaducada() {
   if (yendoAlLogin) return;
   yendoAlLogin = true;
   cerrandoSesion = true;
+  olvidarEstadoOnboarding();
   try { await sb.auth.signOut({ scope: 'local' }); } catch (_) {}
   window.location.replace('/business/login?motivo=caducada');
 }
@@ -108,6 +109,7 @@ async function requireAuth() {
 // cerrandoSesion para que el "Cerrar sesión" voluntario no diga que ha caducado.
 if (typeof sb !== 'undefined' && sb.auth && sb.auth.onAuthStateChange) {
   sb.auth.onAuthStateChange(event => {
+    if (event === 'SIGNED_OUT') olvidarEstadoOnboarding();
     if (event !== 'SIGNED_OUT' || cerrandoSesion) return;
     const p = location.pathname;
     if (p.startsWith('/business/') && !/\/business\/(login|registro|ayuda)/.test(p)) irAlLoginCaducada();
@@ -196,6 +198,28 @@ async function getBusinessAccountOrThrow(userId) {
 // NO forman parte de "complete": quien no las tiene a mano puede continuar sin ellas y
 // el panel se las pide en "Lo siguiente" (antes eran obligatorias aquí y el onboarding
 // le devolvía al mismo paso una y otra vez).
+// ── Estado del onboarding, una vez por sesión ────────────────────────────────
+// Lo único del onboarding que cuesta una consulta es "¿tiene ya algún plato?" (nombre
+// y dirección vienen con la cuenta, que se lee siempre). En cuanto la respuesta es sí,
+// se guarda en sessionStorage (esta pestaña) y no se vuelve a preguntar en cada
+// página. Se olvida al cerrar sesión (o si caduca) y al borrar platos, secciones o
+// cartas: lo único que puede devolver a alguien al onboarding.
+const PREFIJO_TIENE_PLATO = 'yumlist_tiene_plato_';
+function tienePlatoGuardado(businessId) {
+  try { return sessionStorage.getItem(PREFIJO_TIENE_PLATO + businessId) === '1'; } catch (_) { return false; }
+}
+function guardarTienePlato(businessId) {
+  try { sessionStorage.setItem(PREFIJO_TIENE_PLATO + businessId, '1'); } catch (_) {}
+}
+function olvidarEstadoOnboarding() {
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(PREFIJO_TIENE_PLATO)) sessionStorage.removeItem(k);
+    }
+  } catch (_) {}
+}
+
 async function computeOnboardingState(account) {
   const hasLocalData = !!(account.description && account.description.trim());
   const tieneNombre    = !!(account.restaurant_name && account.restaurant_name.trim());
@@ -207,13 +231,17 @@ async function computeOnboardingState(account) {
   // que Mike apruebe) el negocio está en 'pending'. Se consulta directo a
   // business_menu_items con la sesión del propio dueño (RLS: business_id = auth.uid()),
   // que sí puede leer sus propias filas sin importar el estado de verificación.
-  const itemsRes = await sb
-    .from('business_menu_items')
-    .select('*', { count: 'exact', head: true })
-    .eq('business_id', account.id)
-    .limit(1);
-  datosOError(itemsRes, 'tu carta');   // un fallo aquí no es "no tienes platos"
-  const hasMenuItem = (itemsRes.count ?? 0) > 0;
+  let hasMenuItem = tienePlatoGuardado(account.id);
+  if (!hasMenuItem) {
+    const itemsRes = await sb
+      .from('business_menu_items')
+      .select('*', { count: 'exact', head: true })
+      .eq('business_id', account.id)
+      .limit(1);
+    datosOError(itemsRes, 'tu carta');   // un fallo aquí no es "no tienes platos"
+    hasMenuItem = (itemsRes.count ?? 0) > 0;
+    if (hasMenuItem) guardarTienePlato(account.id);
+  }
 
   const complete = onboardingCompleto({ tieneNombre, tieneDireccion, hasMenuItem });
 
@@ -268,13 +296,16 @@ async function requireBusinessAccount(opts) {
 
   // An admin has no business_accounts row by design — don't bounce them into
   // the restaurant panel's "complete your registration" flow, send them to
-  // their own panel instead.
-  if (await isAdminUser(session.user.id)) {
+  // their own panel instead. Las dos consultas, a la vez: no dependen una de otra.
+  const [esAdmin, account] = await Promise.all([
+    isAdminUser(session.user.id),
+    getBusinessAccountOrThrow(session.user.id),
+  ]);
+  if (esAdmin) {
     window.location.replace('/business/admin');
     return null;
   }
 
-  const account = await getBusinessAccountOrThrow(session.user.id);
   if (!account) {
     window.location.replace('/business/registro?motivo=sin-cuenta');
     return null;
@@ -293,6 +324,7 @@ async function requireBusinessAccount(opts) {
 
 async function doSignOut() {
   cerrandoSesion = true;
+  olvidarEstadoOnboarding();
   await sb.auth.signOut();
   window.location.replace('/business/login');
 }
@@ -702,5 +734,6 @@ function avg(arr) {
 
 // En Node (tests) se exportan las funciones puras; en el navegador `module` no existe.
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { onboardingCompleto, traducirError, esc, formatoDuracion, esSesionCaducada, datosOError, ErrorDeCarga, SesionCaducada };
+  module.exports = { onboardingCompleto, traducirError, esc, formatoDuracion,
+    tienePlatoGuardado, guardarTienePlato, olvidarEstadoOnboarding, esSesionCaducada, datosOError, ErrorDeCarga, SesionCaducada };
 }
