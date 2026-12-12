@@ -71,11 +71,11 @@ function renderPublicLinkCard(containerId, businessId, opts) {
     <div>
       <div class="public-link-label">${verificado ? 'Tu página pública' : 'Tu página pública · se activa al verificarte'}</div>
       <div class="public-link-url">${esc(url.replace('https://', ''))}</div>
-      <div class="public-link-hint">${hint}</div>
+      <div class="public-link-hint${verificado ? ' es-verificado' : ''}">${hint}</div>
     </div>
     <div class="public-link-actions">
-      <button class="btn-sm" onclick="copyPublicLink('${businessId}')">Copiar enlace</button>
-      <button class="btn-primary" style="width:auto;padding:10px 20px;margin-top:0" onclick="downloadQR('${businessId}')">Descargar QR</button>
+      <button type="button" class="ui-btn" onclick="copyPublicLink('${businessId}')">Copiar enlace</button>
+      <button type="button" class="ui-btn ui-btn-primary" onclick="downloadQR('${businessId}')">Descargar QR</button>
     </div>
   `;
 }

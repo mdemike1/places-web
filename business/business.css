@@ -1275,6 +1275,33 @@ textarea.ui-input { min-height: 104px; resize: vertical; line-height: 1.5; paddi
   .ui-fold-body { padding: var(--s2) var(--s4) var(--s4); }
 }
 
+/* Menú "⋯": las acciones secundarias de una fila (subir, bajar, borrar…).
+   Se cierra al tocar fuera o con Escape (business-auth.js). */
+.ui-menu { position: relative; flex-shrink: 0; }
+.ui-menu > summary {
+  list-style: none; cursor: pointer; width: var(--tap); height: var(--tap); border-radius: 50%;
+  display: grid; place-items: center; color: var(--text-2); font-size: 20px; line-height: 1; letter-spacing: 1px;
+}
+.ui-menu > summary::-webkit-details-marker { display: none; }
+.ui-menu > summary:hover, .ui-menu[open] > summary { background: var(--surface-2); color: var(--text); }
+.ui-menu > summary:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 0; }
+.ui-menu-list {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; min-width: 210px; padding: var(--s1);
+  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--r-md); box-shadow: var(--shadow-1);
+}
+.ui-menu-list button {
+  display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: var(--tap); padding: 0 var(--s3);
+  background: none; border: 0; border-radius: var(--r-sm); color: var(--text); font: 400 var(--fs-sm) var(--sans);
+  text-align: left; cursor: pointer;
+}
+.ui-menu-list button:hover:not(:disabled) { background: var(--surface-1); }
+.ui-menu-list button:disabled { color: var(--text-3); cursor: default; }
+.ui-menu-list .ui-danger { color: var(--danger); }
+.ui-menu-sep { height: 1px; background: var(--border); margin: var(--s1) 0; }
+
+/* El interruptor se ve con el teclado */
+.toggle input:focus-visible + .toggle-slider { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+
 /* ─── Accesibilidad: movimiento reducido ─────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
