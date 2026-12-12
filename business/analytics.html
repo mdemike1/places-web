@@ -89,8 +89,9 @@ async function init() {
   );
 
   // ── Carta digital (página pública / QR) ─────────────────────────────────────
-  // El número de visitantes únicos SÍ se calcula y se muestra en Free —
-  // es el "un número" acordado. El desglose completo es Pro y, como el resto
+  // Las visitas SÍ se calculan y se muestran en Free — es el "un número" acordado.
+  // visitor_hash lleva una sal que cambia cada día (record_carta_event): la misma
+  // persona cuenta una vez por cada día que vuelve, no una vez al mes (A13). El desglose completo es Pro y, como el resto
   // de esta página, si el plan no lo permite, ni se pide.
 
   const cartaMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
@@ -266,9 +267,9 @@ async function init() {
       <div class="analytics-body">
         <div class="stats-grid" style="margin-bottom:${isPro ? '0' : '10px'}">
           <div class="stat-card" data-tour="analytics-visitas">
-            <div class="stat-label">Visitantes únicos este mes</div>
+            <div class="stat-label">Visitas a tu carta este mes</div>
             <div class="stat-value">${cartaUniqueVisitors}</div>
-            <div class="stat-sub">Aproximado, medido sin cookies — quien cambie de wifi a datos durante la visita puede contar dos veces.</div>
+            <div class="stat-sub">Una por persona y día: quien vuelve otro día cuenta otra vez. Medido sin cookies, así que es aproximado.</div>
           </div>
         </div>
         ${!isPro ? `
@@ -296,11 +297,11 @@ async function init() {
         <div class="stat-card">
           <div class="stat-label">Clics a la app</div>
           <div class="stat-value">${cartaYumlistClicks}</div>
-          <div class="stat-sub">${cartaUniqueVisitors > 0 ? ((cartaYumlistClicks / cartaUniqueVisitors) * 100).toFixed(1) + '% de los visitantes únicos' : ''}</div>
+          <div class="stat-sub">${cartaUniqueVisitors > 0 ? ((cartaYumlistClicks / cartaUniqueVisitors) * 100).toFixed(1).replace('.', ',') + ' % de las visitas' : ''}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Tiempo medio en la carta</div>
-          <div class="stat-value sm">${cartaAvgDurationSec != null ? Math.round(cartaAvgDurationSec / 60) + ' min' : '—'}</div>
+          <div class="stat-value sm">${formatoDuracion(cartaAvgDurationSec)}</div>
         </div>
       </div>
       <div class="review-tags" style="margin-bottom:10px">
