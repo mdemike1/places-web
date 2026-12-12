@@ -28,6 +28,7 @@
 <script src="/assets/vendor/qrcode-generator-2.0.4.js" integrity="sha384-e9EFD6BGC90bkW9aDV5xbbBfzwN7G8YImHao2lfLVKV/hPB0E0go+H3I64h7oHtA" crossorigin="anonymous"></script>
 <script src="business-auth.js"></script>
 <script src="/origen-shared.js"></script>
+<script src="kit-qr.js"></script>
 <script src="qr-shared.js"></script>
 <script src="panel-inicio.js"></script>
 <script src="/posts-fotos-shared.js"></script>
@@ -38,6 +39,7 @@
 // Componentes del sistema visual (ui-*, business.css).
 
 const DIA_MS = 24 * 60 * 60 * 1000;
+let cuentaPanel = null;   // la cuenta pintada ahora (para los botones del panel)
 
 async function init() {
   const auth = await requireBusinessAccount();
@@ -106,9 +108,15 @@ async function init() {
   const nombre = nombrePila(account.owner_name);
 
   const content = document.getElementById('content');
-  content.addEventListener('click', e => {
-    if (e.target.closest('#btn-compartir')) abrirCompartir(account.id, account.restaurant_name);   // qr-shared.js
-  });
+  // Una sola vez: init se vuelve a ejecutar tras descargar el QR.
+  cuentaPanel = account;
+  if (!content.dataset.escucha) {
+    content.dataset.escucha = '1';
+    content.addEventListener('click', e => {
+      if (e.target.closest('#btn-compartir')) abrirCompartir(cuentaPanel.id, cuentaPanel.restaurant_name);   // qr-shared.js
+      if (e.target.closest('#btn-descargar-qr')) descargarQrDesdePanel(cuentaPanel);
+    });
+  }
   content.innerHTML = `
     <div class="ui-stack">
       ${banner}
@@ -210,7 +218,7 @@ function accionHtml(tarea, account) {
   }
   if (a.tipo === 'qr') {
     return `<div class="ui-row" style="margin-top:var(--s4)">
-      <button type="button" class="ui-btn ui-btn-primary" onclick="descargarQrDesdePanel('${account.id}')">${esc(a.etiqueta)}</button>
+      <button type="button" class="ui-btn ui-btn-primary" id="btn-descargar-qr">${esc(a.etiqueta)}</button>
       <a class="ui-btn" href="/r/${encodeURIComponent(account.id)}" target="_blank" rel="noopener">Ver mi carta</a>
     </div>`;
   }
@@ -224,9 +232,8 @@ function accionHtml(tarea, account) {
 }
 
 // Tras descargar, se repinta para pasar a la siguiente tarea.
-function descargarQrDesdePanel(businessId) {
-  downloadQR(businessId);
-  setTimeout(() => ejecutarPagina(init), 400);
+async function descargarQrDesdePanel(account) {
+  if (await downloadQR(account.id, account.restaurant_name)) ejecutarPagina(init);
 }
 
 function mencionesHtml(lista) {
